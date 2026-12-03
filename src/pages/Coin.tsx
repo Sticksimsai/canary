@@ -6,6 +6,7 @@ import { api, Coin, signAndSend, usd, short, solscan } from '../api';
 import { useCanary } from '../main';
 import { Progress } from './Home';
 import CoinActivity from './CoinActivity';
+import { PREVIEW, demoCoin } from '../demo';
 
 export default function CoinPage() {
   const { mint = '' } = useParams();
@@ -43,10 +44,12 @@ export default function CoinPage() {
       setXEdit(null); setMsg('X link saved.'); load();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
-  const load = () => api<Coin>(`/api/coins/${mint}`).then(setCoin).catch((e) => setErr(e.message));
+  const preview = mint === PREVIEW;
+  const load = () => preview ? Promise.resolve(setCoin(demoCoin())) : api<Coin>(`/api/coins/${mint}`).then(setCoin).catch((e) => setErr(e.message));
   useEffect(() => { load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [mint]);
 
   async function trade() {
+    if (mint === PREVIEW) return setMsg('This is a preview. Launch a coin to get a real page like this.');
     if (!publicKey || !signTransaction) return setVisible(true);
     setBusy(true); setMsg('');
     try {
@@ -62,16 +65,22 @@ export default function CoinPage() {
   const pct = Math.round((coin.migrated ? 1 : coin.progress || 0) * 100);
 
   return (
-    <div className="coin-layout">
+    <div className={preview ? 'coin-layout is-preview' : 'coin-layout'}>
+      {preview && (
+        <div className="preview-bar">
+          <span><b>Preview.</b> A sample token page with made-up numbers. Every coin launched on Qpad gets one like it.</span>
+          <Link to="/launch" className="btn primary">Launch a coin</Link>
+        </div>
+      )}
       <section>
         <div className="coin-head">
           {coin.image ? <img src={coin.image} alt="" /> : <span className="thumb-letter">{(coin.symbol || "?")[0]}</span>}
           <div>
             <h1>{coin.name} <span className="tk">${coin.symbol}</span></h1>
             <div className="small muted">
-              <a className="mono" href={solscan(coin.mint, 'token')} target="_blank" rel="noreferrer">{short(coin.mint, 6)}</a>
+              <a className="mono" href={solscan(coin.mint, 'token')} target="_blank" rel="noreferrer">{preview ? 'sample address' : short(coin.mint, 6)}</a>
               {' · '}<button className="link" onClick={() => navigator.clipboard.writeText(coin.mint)}>copy address</button>
-              {' · '}created by <a className="mono" href={solscan(coin.creator)} target="_blank" rel="noreferrer">{short(coin.creator)}</a>
+              {' · '}created by <a className="mono" href={solscan(coin.creator)} target="_blank" rel="noreferrer">{preview ? 'a sample wallet' : short(coin.creator)}</a>
             </div>
             <div className="coin-links">
               {coin.twitter && <a className="chip" href={coin.twitter} target="_blank" rel="noreferrer">{/\/status\//.test(coin.twitter) ? 'X post' : 'X'} ↗</a>}
@@ -138,7 +147,7 @@ export default function CoinPage() {
             <input className="amount" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
             {side === 'buy' && <div className="row presets">{['5', '25', '100', '500'].map((p) => <button key={p} onClick={() => setAmount(p)}>${p}</button>)}</div>}
             <button className={`btn full ${side === 'buy' ? 'primary' : 'danger'}`} disabled={busy || !amount} onClick={trade}>
-              {busy ? 'Confirm in your wallet…' : !publicKey ? 'Connect wallet' : side === 'buy' ? `Buy $${coin.symbol}` : `Sell $${coin.symbol}`}
+              {busy ? 'Confirm in your wallet…' : preview ? 'Preview only' : !publicKey ? 'Connect wallet' : side === 'buy' ? `Buy $${coin.symbol}` : `Sell $${coin.symbol}`}
             </button>
             {msg && <p className={msg.startsWith('Bought') || msg.startsWith('Sold') ? 'small ok-text' : 'small msg'} style={{ marginTop: 10 }}>{msg}</p>}
             <p className="small muted" style={{ marginTop: 12 }}>Fees per trade: 0.5% to the creator, 0.75% to Qpad (part of which grows the bounty), plus Raydium's fee.</p>

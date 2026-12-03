@@ -65,6 +65,50 @@ export default function Home() {
           <div><span>USDC in curves</span><b><CountUp value={inCurves} decimals={0} /></b><small>across every live coin</small></div>
         </div>
 
+        <div id="markets" className="section-head">
+          <div><h2>Launches</h2><p>Every coin launched on Qpad, priced in USDC. <Link to="/tokens" className="text-link">Open the token dashboard</Link></p></div>
+          <input className="search" placeholder="Search name, ticker or address" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="tabs" role="tablist">
+          {([['new', 'New'], ['top', 'Top'], ['soon', 'About to graduate'], ['grad', 'Graduated']] as [Tab, string][]).map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
+          ))}
+        </div>
+        {coins === null && <p className="muted" style={{ padding: 24 }}>Loading markets…</p>}
+        {coins && !list.length && (
+          <div className="empty">
+            <p>{q ? 'No coins match that search.' : tab === 'grad' ? 'No coins have graduated yet.' : state?.configKey ? 'No coins yet. Be the first to launch.' : 'Launches open very soon.'}</p>
+            {state?.configKey && !q && tab !== 'grad' && <Link to="/launch" className="btn primary">Launch a coin</Link>}
+            {!q && <Link to="/coin/preview" className="text-link">See a preview token page</Link>}
+          </div>
+        )}
+        {!!list.length && (
+          <table className="markets">
+            <thead><tr><th>#</th><th>Token</th><th className="r">Market cap</th><th className="hide-sm">Graduation</th><th className="hide-sm">Creator</th></tr></thead>
+            <tbody>
+              {list.map((c, i) => (
+                <tr key={c.mint} onClick={() => nav(`/coin/${c.mint}`)} style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
+                  <td className="rank">{i + 1}</td>
+                  <td>
+                    <Link to={`/coin/${c.mint}`} className="tok" onClick={(e) => e.stopPropagation()}>
+                      {c.image ? <img src={c.image} alt="" loading="lazy" /> : <span className="thumb-letter">{(c.symbol || '?')[0]}</span>}
+                      <div style={{ minWidth: 0 }}>
+                        <div className="t1">{c.name} <span>{c.symbol}</span></div>
+                        <div className="t2">{ago(c.createdAt)}</div>
+                      </div>
+                    </Link>
+                  </td>
+                  <td className="r">{compact(c.marketCap)}</td>
+                  <td className="hide-sm" style={{ width: 190 }}>
+                    {c.migrated ? <span className="grad-tag">Graduated</span> : <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}><Progress value={c.progress || 0} /><span className="muted small">{Math.round((c.progress || 0) * 100)}%</span></div>}
+                  </td>
+                  <td className="hide-sm mono muted">{short(c.creator)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
         <section id="qubit" className="hq">
           <Reveal>
             <div className="hq-head">
@@ -118,49 +162,6 @@ export default function Home() {
             </div>
           </Reveal>
         </section>
-
-        <div id="markets" className="section-head">
-          <div><h2>Markets</h2><p>Every coin launched under Qpad, priced in USDC.</p></div>
-          <input className="search" placeholder="Search name, ticker or address" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <div className="tabs" role="tablist">
-          {([['new', 'New'], ['top', 'Top'], ['soon', 'About to graduate'], ['grad', 'Graduated']] as [Tab, string][]).map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
-          ))}
-        </div>
-        {coins === null && <p className="muted" style={{ padding: 24 }}>Loading markets…</p>}
-        {coins && !list.length && (
-          <div className="empty">
-            <p>{q ? 'No coins match that search.' : tab === 'grad' ? 'No coins have graduated yet.' : state?.configKey ? 'No coins yet. Be the first to launch.' : 'Launches open very soon.'}</p>
-            {state?.configKey && !q && tab !== 'grad' && <Link to="/launch" className="btn primary">Launch a coin</Link>}
-          </div>
-        )}
-        {!!list.length && (
-          <table className="markets">
-            <thead><tr><th>#</th><th>Token</th><th className="r">Market cap</th><th className="hide-sm">Graduation</th><th className="hide-sm">Creator</th></tr></thead>
-            <tbody>
-              {list.map((c, i) => (
-                <tr key={c.mint} onClick={() => nav(`/coin/${c.mint}`)} style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
-                  <td className="rank">{i + 1}</td>
-                  <td>
-                    <Link to={`/coin/${c.mint}`} className="tok" onClick={(e) => e.stopPropagation()}>
-                      {c.image ? <img src={c.image} alt="" loading="lazy" /> : <span className="thumb-letter">{(c.symbol || '?')[0]}</span>}
-                      <div style={{ minWidth: 0 }}>
-                        <div className="t1">{c.name} <span>{c.symbol}</span></div>
-                        <div className="t2">{ago(c.createdAt)}</div>
-                      </div>
-                    </Link>
-                  </td>
-                  <td className="r">{compact(c.marketCap)}</td>
-                  <td className="hide-sm" style={{ width: 190 }}>
-                    {c.migrated ? <span className="grad-tag">Graduated</span> : <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}><Progress value={c.progress || 0} /><span className="muted small">{Math.round((c.progress || 0) * 100)}%</span></div>}
-                  </td>
-                  <td className="hide-sm mono muted">{short(c.creator)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
 
         <div id="how" className="section-head"><div><h2>How <em>Qpad</em> works</h2><p>28 seconds. Five things every coin gets.</p></div></div>
         <Reveal><HowVideo /></Reveal>

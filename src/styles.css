@@ -845,3 +845,43 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
   .hq-head { grid-template-columns: 1fr; gap: 14px; } .hq-top { grid-template-columns: 1fr; } .hq-row { grid-template-columns: 1fr; }
   .hq-cols { grid-template-columns: 1fr; gap: 30px; } .hq-film { min-height: 260px; } .hq-live { padding: 20px; }
 }
+
+/* ---------- Token dashboard ---------- */
+.tk-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 26px; }
+.tk-head h1 { font-size: clamp(40px, 6vw, 64px); } .tk-head h1 em { color: var(--gold); }
+.tk-head p { margin: 10px 0 0; color: var(--muted); font-size: 16.5px; }
+.tk-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.tk-leads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.tlead a { display: flex; align-items: center; gap: 12px; margin-top: 12px; text-decoration: none; color: inherit; }
+.tlead img, .tlead .thumb-letter { width: 40px; height: 40px; border-radius: 4px; object-fit: cover; flex: none; }
+.tlead a div { flex: 1; min-width: 0; } .tlead a b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tlead a span { color: var(--muted); font-size: 13px; }
+.tlead strong { font: 400 24px var(--serif); color: var(--yellow); }
+.tk-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin: 40px 0 16px; border-bottom: 1px solid var(--line); }
+.tk-bar .tabs { border: 0; margin: 0; }
+.tk-bar .tabs i { font: 500 11px var(--mono); font-style: normal; color: var(--faint); margin-left: 4px; }
+.tk-tools { display: flex; gap: 8px; padding-bottom: 8px; }
+.tk-tools select { height: 40px; padding: 0 12px; background: var(--bg-2); color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; font: 500 13.5px var(--sans); }
+.tk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tcard { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 18px; text-decoration: none; color: inherit; transition: border-color .25s, transform .25s; animation: cx-body .45s ease both; }
+.tcard:hover { border-color: var(--gold-2); transform: translateY(-2px); }
+.tcard-top { display: flex; align-items: center; gap: 12px; }
+.tcard-top img, .tcard-top .thumb-letter { width: 46px; height: 46px; border-radius: 4px; object-fit: cover; flex: none; }
+.tcard-top b { display: block; font: 400 22px/1.15 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tcard-top span { color: var(--muted); font-size: 13px; }
+.tcard .tag { margin-left: auto; font: 500 10.5px var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line-2); padding: 4px 7px; border-radius: 2px; white-space: nowrap; }
+.tcard .tag.gold { color: var(--yellow); border-color: var(--gold-2); }
+.tcard-nums { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 10px; margin: 18px 0 14px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.tcard-nums span { display: block; font-size: 11.5px; color: var(--faint); margin-bottom: 3px; }
+.tcard-nums b { font: 500 15px var(--mono); font-variant-numeric: tabular-nums; }
+.tcard-prog > div:last-child { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.tk-empty { display: grid; grid-template-columns: 1fr 380px; gap: 40px; align-items: center; padding: 34px; border: 1px solid var(--line); border-radius: 4px; background: radial-gradient(70% 120% at 100% 50%, #17150e, var(--panel)); }
+.tk-empty h3 { margin: 0 0 8px; font-size: 36px; } .tk-empty h3 em { color: var(--gold); }
+.tk-empty p { color: var(--muted); margin: 0; max-width: 440px; }
+/* preview token page */
+.preview-bar { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 16px; border: 1px solid var(--gold-2); border-radius: 4px; background: #17150e; color: var(--muted); font-size: 14.5px; }
+.preview-bar b { color: var(--yellow); font-weight: 500; }
+.preview-bar .btn { height: 38px; }
+.is-preview a[href*="solscan.io"] { pointer-events: none; text-decoration: none; }
+@media (max-width: 900px) { .tk-stats { grid-template-columns: 1fr 1fr; } .tk-leads { grid-template-columns: 1fr; } .tk-grid { grid-template-columns: 1fr 1fr; } .tk-empty { grid-template-columns: 1fr; padding: 22px; gap: 24px; } }
+@media (max-width: 600px) { .tk-grid { grid-template-columns: 1fr; } .tk-tools { width: 100%; } .tk-tools .search { flex: 1; width: auto; min-width: 0; } }
