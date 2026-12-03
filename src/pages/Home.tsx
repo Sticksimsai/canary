@@ -52,6 +52,7 @@ export default function Home() {
             <Link to="/launch" className="btn primary">Launch a coin</Link>
             <a href="#markets" className="text-link">See what’s trading</a>
             <a href="#how" className="text-link">Watch how it works</a>
+            <a href="#disposable" className="text-link">Buy with a disposable wallet</a>
             <p className="side">Quantum fear can move markets long before quantum ever arrives. The Qubit gives everyone something to check instead of a headline.</p>
           </div>
         </div>
@@ -159,6 +160,34 @@ export default function Home() {
               <Link to="/qubit" className="btn primary">Open the Qubit</Link>
               <Link to="/docs#verify" className="text-link">Verify it yourself</Link>
               <Link to="/entangle" className="text-link">Entangle your wallet</Link>
+            </div>
+          </Reveal>
+        </section>
+
+        <section id="disposable" className="hd">
+          <Reveal>
+            <div className="hq-head">
+              <div><span className="eyebrow">Disposable wallets</span><h2>Buy without <em>exposing</em> your wallet</h2></div>
+              <p>Like a disposable card. Your main wallet sends plain USDC to a throwaway wallet made in your browser. The throwaway does the trading and holds the coins, so a bad coin cannot reach the rest of what you own.</p>
+            </div>
+            <div className="hd-top">
+              <HowVideo name="disposable" />
+              <div className="hd-side">
+                <ol className="hq-list">
+                  <li><span>01</span><div><b>Your wallet sends USDC</b><p>One plain transfer. It is the only thing your main wallet ever signs.</p></div></li>
+                  <li><span>02</span><div><b>The throwaway buys</b><p>It signs the trade itself, with nothing more to approve, and keeps the coins.</p></div></li>
+                  <li><span>03</span><div><b>Withdraw, then bin it</b><p>Send USDC or coins back whenever you like and start fresh next time.</p></div></li>
+                </ol>
+                <div className="hq-actions">
+                  <Link to="/wallets" className="btn primary">Create a disposable wallet</Link>
+                  <Link to="/docs#disposable" className="text-link">Read how it works</Link>
+                </div>
+              </div>
+            </div>
+            <div className="hd-facts">
+              <div className="qcard"><div className="qmid">1</div><p>signature from your main wallet per buy, and it is a plain transfer.</p></div>
+              <div className="qcard"><div className="qmid">0</div><p>keys held by Qpad. The wallet is made and kept in your browser.</p></div>
+              <div className="qcard"><div className="qmid">Capped</div><p>risk. The most a bad coin can touch is what you loaded.</p></div>
             </div>
           </Reveal>
         </section>

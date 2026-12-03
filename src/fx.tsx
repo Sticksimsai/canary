@@ -18,7 +18,7 @@ export function Film({ name, className = '' }: { name: string; className?: strin
 }
 
 /* the how-it-works film: plays muted when in view, with a button to restart it with sound */
-export function HowVideo() {
+export function HowVideo({ name = 'how' }: { name?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
   useEffect(() => {
@@ -29,7 +29,7 @@ export function HowVideo() {
   const soundOn = () => { const v = ref.current; if (!v) return; v.muted = false; v.currentTime = 0; v.play().catch(() => {}); setMuted(false); };
   return (
     <div className="how-video">
-      <video ref={ref} src="/art/how.mp4" poster="/art/how.jpg" muted loop playsInline preload="metadata" controls={!muted}
+      <video ref={ref} src={`/art/${name}.mp4`} poster={`/art/${name}.jpg`} muted loop playsInline preload="metadata" controls={!muted}
         onVolumeChange={(e) => setMuted((e.target as HTMLVideoElement).muted)} />
       {muted && <button className="btn sound-btn" onClick={soundOn}>Play with sound</button>}
     </div>

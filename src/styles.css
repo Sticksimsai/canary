@@ -922,3 +922,12 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .dw-none b { color: var(--ink); font-weight: 500; }
 .cbtn-menu a { display: block; padding: 9px 11px; border-radius: 3px; color: var(--muted); font: 500 13.5px var(--sans); text-decoration: none; }
 .cbtn-menu a:hover { background: var(--panel-2); color: var(--ink); }
+
+/* ---------- Home: disposable wallets ---------- */
+.hd { margin: 88px 0 24px; scroll-margin-top: 90px; }
+.hd-top { display: grid; grid-template-columns: 1.45fr 1fr; gap: 28px; align-items: start; }
+.hd-top .how-video { margin: 0; }
+.hd-side .hq-list li:first-child { padding-top: 4px; }
+.hd-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+.hd-facts .qmid { margin: 0; color: var(--yellow); font-size: 40px; }
+@media (max-width: 900px) { .hd-top { grid-template-columns: 1fr; } .hd-facts { grid-template-columns: 1fr; } .hd { margin-top: 56px; } }
