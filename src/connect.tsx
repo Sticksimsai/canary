@@ -246,6 +246,7 @@ export function ConnectButton() {
       {open && (
         <div className="cbtn-menu" role="menu">
           <button role="menuitem" onClick={() => { navigator.clipboard?.writeText(addr); setCopied(true); window.setTimeout(() => setCopied(false), 1400); }}>{copied ? 'Copied' : 'Copy address'}</button>
+          <a role="menuitem" href="/wallets">Disposable wallets</a>
           <button role="menuitem" onClick={() => { setOpen(false); setVisible(true); }}>Change wallet</button>
           <button role="menuitem" onClick={() => { setOpen(false); disconnect().catch(() => {}); }}>Disconnect</button>
         </div>

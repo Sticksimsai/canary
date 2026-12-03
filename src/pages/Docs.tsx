@@ -18,6 +18,7 @@ const SECTIONS = [
   ['launch', 'Launching a coin'],
   ['curve', 'Curve and graduation'],
   ['trading', 'Trading'],
+  ['disposable', 'Disposable wallets'],
   ['chart', 'Reading the chart'],
   ['fees', 'Fees'],
   ['creators', 'For creators'],
@@ -132,6 +133,18 @@ export default function Docs() {
           </ul>
           <h3>A worked example</h3>
           <p>A new coin starts at a $4,000 market cap. Buying $100 of it costs about $1.50 in fees and returns roughly 24 million coins, about 2.4% of supply, and moves the market cap to around $4,180. The same $100 near graduation buys far fewer coins, because the price has risen about tenfold.</p>
+        </section>
+
+        <section id="disposable">
+          <h2>Disposable wallets</h2>
+          <p>A disposable wallet works like a disposable card. Your main wallet sends it plain USDC, and the disposable wallet does the trading and holds the coins. Choose "Disposable wallet" in the trade panel, or manage them on the <Link to="/wallets">Wallets page</Link>.</p>
+          <ul>
+            <li><b>What your main wallet signs.</b> One plain transfer: the USDC for the buy, plus about 0.01 SOL for network fees when the disposable wallet is low. It never signs a trade.</li>
+            <li><b>Where the key lives.</b> The disposable wallet is made in your browser and kept there. Qpad's server never sees its key. It only builds unsigned transactions and reads public balances.</li>
+            <li><b>Backup is required.</b> You download a backup file before the first buy. Without it, clearing your browser data or changing device loses whatever the wallet holds. The file also imports into Phantom or Solflare.</li>
+            <li><b>Getting money out.</b> Sell from the disposable wallet, then withdraw USDC, coins or everything to your connected wallet. Withdrawing everything also closes its empty accounts and returns the SOL.</li>
+            <li><b>What it does not do.</b> It limits what a bad coin or a fake site can reach. It does not protect the disposable wallet itself if your device is compromised, and it is not private: the funding transfer is public.</li>
+          </ul>
         </section>
 
         <section id="chart">

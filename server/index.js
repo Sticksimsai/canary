@@ -5,10 +5,11 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
-  Connection, Keypair, PublicKey, Transaction, TransactionInstruction, ComputeBudgetProgram, VersionedTransaction,
+  Connection, Keypair, PublicKey, Transaction, TransactionInstruction, ComputeBudgetProgram, VersionedTransaction, SystemProgram,
 } from '@solana/web3.js';
 import {
   getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction,
+  createCloseAccountInstruction, TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
 import { deriveTripwire, TRIPWIRE_SEED } from './tripwire.js';
 import { ed25519 } from '@noble/curves/ed25519.js';
@@ -285,6 +286,88 @@ app.post('/api/bounty/fund/build', wrap(async (req, res) => {
     createTransferCheckedInstruction(getAssociatedTokenAddressSync(USDC_MINT, ownerPk), USDC_MINT, TRIPWIRE_ATA, ownerPk, BigInt(amt), QUOTE_DECIMALS),
   );
   res.json({ txs: [await finalizeLegacy(tx, ownerPk)] });
+}));
+
+// ── Disposable wallets ────────────────────────────────────────────────
+// A throwaway keypair made in the buyer's browser. The main wallet only ever signs a plain
+// transfer into it; the disposable wallet signs the trades and holds the coins. The server
+// never sees its key: it only builds unsigned transactions and reads public balances.
+const DISPOSABLE_SOL = 10_000_000;      // top the wallet up to 0.01 SOL when it runs low
+const DISPOSABLE_SOL_LOW = 5_000_000;
+
+async function tokenAccounts(owner) {
+  const { value } = await connection.getParsedTokenAccountsByOwner(owner, { programId: TOKEN_PROGRAM_ID });
+  return value.map((a) => {
+    const i = a.account.data.parsed.info;
+    return { account: a.pubkey, mint: i.mint, raw: BigInt(i.tokenAmount.amount), decimals: i.tokenAmount.decimals, ui: Number(i.tokenAmount.uiAmountString || 0) };
+  });
+}
+
+app.get('/api/disposable/:address', wrap(async (req, res) => {
+  const owner = pk(req.params.address, 'wallet');
+  const [lamports, accs] = await Promise.all([connection.getBalance(owner), tokenAccounts(owner)]);
+  const usdc = accs.find((a) => a.mint === USDC_MINT.toBase58());
+  const tokens = accs.filter((a) => a.mint !== USDC_MINT.toBase58() && a.raw > 0n).map((a) => {
+    const c = db.coins[a.mint];
+    return { mint: a.mint, amount: a.ui, name: c?.name || null, symbol: c?.symbol || null, image: c?.image || null, onQpad: !!c?.live };
+  });
+  res.json({ address: owner.toBase58(), sol: lamports / 1e9, usdc: usdc?.ui || 0, tokens, emptyAccounts: accs.filter((a) => a.raw === 0n).length });
+}));
+
+// Main wallet -> disposable wallet: USDC for the buy, plus a little SOL for network fees when it is low.
+app.post('/api/disposable/fund/build', wrap(async (req, res) => {
+  if (db.tripwire.tripped) throw httpErr(423, 'Circuit breaker is on: trading is paused.');
+  const { owner, disposable, amount } = req.body || {};
+  const from = pk(owner, 'wallet'), to = pk(disposable, 'disposable wallet');
+  if (from.equals(to)) throw httpErr(400, 'That is the same wallet');
+  const amt = Math.floor(Number(amount || 0) * 10 ** QUOTE_DECIMALS);
+  if (!(amt >= 0)) throw httpErr(400, 'Enter an amount');
+  const tx = new Transaction();
+  const lamports = await connection.getBalance(to);
+  const sol = lamports < DISPOSABLE_SOL_LOW ? DISPOSABLE_SOL - lamports : 0;
+  if (sol > 0) tx.add(SystemProgram.transfer({ fromPubkey: from, toPubkey: to, lamports: sol }));
+  if (amt > 0) {
+    const toAta = getAssociatedTokenAddressSync(USDC_MINT, to);
+    tx.add(
+      createAssociatedTokenAccountIdempotentInstruction(from, toAta, to, USDC_MINT),
+      createTransferCheckedInstruction(getAssociatedTokenAddressSync(USDC_MINT, from), USDC_MINT, toAta, from, BigInt(amt), QUOTE_DECIMALS),
+    );
+  }
+  if (!tx.instructions.length) return res.json({ txs: [], sol: 0 });
+  res.json({ txs: [await finalizeLegacy(tx, from)], sol: sol / 1e9 });
+}));
+
+// Disposable wallet -> main wallet. what: 'usdc' | 'token' (with mint) | 'tokens' (everything it holds) | 'sol'.
+app.post('/api/disposable/sweep/build', wrap(async (req, res) => {
+  const { disposable, to, what, mint } = req.body || {};
+  const from = pk(disposable, 'disposable wallet'), dest = pk(to, 'wallet');
+  if (from.equals(dest)) throw httpErr(400, 'That is the same wallet');
+  const { blockhash } = await connection.getLatestBlockhash('confirmed');
+  if (what === 'sol') {
+    // No priority fee here, so the network fee is exactly 5000 lamports and the wallet can be emptied to zero.
+    const lamports = await connection.getBalance(from);
+    if (lamports <= 5000) throw httpErr(400, 'No SOL to withdraw');
+    const tx = new Transaction().add(SystemProgram.transfer({ fromPubkey: from, toPubkey: dest, lamports: lamports - 5000 }));
+    tx.feePayer = from; tx.recentBlockhash = blockhash;
+    return res.json({ txs: [tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64')] });
+  }
+  const accs = await tokenAccounts(from);
+  const want = what === 'usdc' ? [USDC_MINT.toBase58()] : what === 'token' ? [pk(mint, 'mint').toBase58()] : null;
+  const picked = accs.filter((a) => (want ? want.includes(a.mint) : true)).slice(0, 5);
+  if (!picked.length || (want && picked.every((a) => a.raw === 0n))) throw httpErr(400, 'Nothing to withdraw');
+  const tx = new Transaction();
+  for (const a of picked) {
+    const m = new PublicKey(a.mint);
+    if (a.raw > 0n) {
+      const destAta = getAssociatedTokenAddressSync(m, dest);
+      tx.add(
+        createAssociatedTokenAccountIdempotentInstruction(from, destAta, dest, m),
+        createTransferCheckedInstruction(a.account, m, destAta, from, a.raw, a.decimals),
+      );
+    }
+    tx.add(createCloseAccountInstruction(a.account, from, from)); // empty account: its rent comes back as SOL
+  }
+  res.json({ txs: [await finalizeLegacy(tx, from)], more: accs.length > picked.length && !want });
 }));
 
 // Creators claim their share of trading fees (USDC).

@@ -885,3 +885,40 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .is-preview a[href*="solscan.io"] { pointer-events: none; text-decoration: none; }
 @media (max-width: 900px) { .tk-stats { grid-template-columns: 1fr 1fr; } .tk-leads { grid-template-columns: 1fr; } .tk-grid { grid-template-columns: 1fr 1fr; } .tk-empty { grid-template-columns: 1fr; padding: 22px; gap: 24px; } }
 @media (max-width: 600px) { .tk-grid { grid-template-columns: 1fr; } .tk-tools { width: 100%; } .tk-tools .search { flex: 1; width: auto; min-width: 0; } }
+
+/* ---------- Disposable wallets ---------- */
+.payfrom { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line-2); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
+.payfrom button { height: 36px; background: none; border: 0; color: var(--muted); font: 500 13px var(--sans); cursor: pointer; transition: background .2s, color .2s; }
+.payfrom button + button { border-left: 1px solid var(--line-2); }
+.payfrom button.on { background: #1d1a10; color: var(--yellow); }
+.dw-mini { display: grid; gap: 8px; padding: 12px; margin-bottom: 14px; border: 1px solid var(--gold-2); border-radius: 3px; background: #14120d; font-size: 13.5px; }
+.dw-mini a { color: var(--muted); font-size: 13px; }
+.dw-mini select { background: var(--bg-2); color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; height: 30px; padding: 0 6px; font: 500 12.5px var(--mono); max-width: 200px; }
+.dw-step { display: flex; align-items: center; gap: 9px; margin-top: 10px; color: var(--ink); }
+.dw-step .pip { background: var(--yellow); animation: glow .8s ease-in-out infinite; box-shadow: none; }
+.dw-points { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.dw-points li { position: relative; padding-left: 18px; font-size: 14px; color: var(--ink); line-height: 1.45; }
+.dw-points li::before { content: ''; position: absolute; left: 0; top: 9px; width: 8px; height: 1px; background: var(--gold); }
+.dw-backup { display: grid; gap: 10px; justify-items: start; margin-bottom: 14px; }
+.dw-key { display: block; width: 100%; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 3px; font: 500 12px/1.5 var(--mono); word-break: break-all; user-select: all; }
+.dw-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--muted); margin-bottom: 16px; cursor: pointer; }
+.dw-check input { margin-top: 3px; accent-color: var(--gold); }
+.dw-card code { display: block; font: 500 17px var(--mono); margin-top: 8px; }
+.dw-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.dw-tag { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 2px; border: 1px solid var(--line-2); white-space: nowrap; }
+.dw-tag.ok { color: var(--green); border-color: #24492f; } .dw-tag.warn { color: var(--yellow); border-color: var(--gold-2); }
+.dw-bals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.dw-bals span { display: block; font-size: 11.5px; color: var(--faint); margin-bottom: 4px; }
+.dw-bals b { font: 400 24px var(--serif); font-variant-numeric: tabular-nums; }
+.dw-tokens { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.dw-tokens li { display: flex; align-items: center; gap: 12px; }
+.dw-tokens img, .dw-tokens .thumb-letter { width: 34px; height: 34px; border-radius: 4px; object-fit: cover; flex: none; }
+.dw-tokens li div { flex: 1; min-width: 0; } .dw-tokens b { display: block; font-weight: 500; font-size: 14.5px; } .dw-tokens span { font-size: 12.5px; color: var(--muted); }
+.dw-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dw-actions .btn { height: 38px; padding: 0 14px; font-size: 13.5px; }
+.dw-remove { margin-left: auto; }
+.dw-remove:hover { color: var(--red) !important; }
+.dw-none { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+.dw-none b { color: var(--ink); font-weight: 500; }
+.cbtn-menu a { display: block; padding: 9px 11px; border-radius: 3px; color: var(--muted); font: 500 13.5px var(--sans); text-decoration: none; }
+.cbtn-menu a:hover { background: var(--panel-2); color: var(--ink); }
