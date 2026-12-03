@@ -4,6 +4,7 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, signAndSend, solscan, ago } from '../api';
 import { newPhrase, commitmentFor, isValidPhrase } from '../lifeboat';
 import { useCanary } from '../main';
+import { BootText } from '../fx';
 
 type Ticket = { wallet: string; commitment: string; tx: string; at: number };
 
@@ -39,7 +40,7 @@ export default function Lifeboat() {
 
   return (
     <div className="narrow wide">
-      <h1>Lifeboat</h1>
+      <h1><BootText text="Lifeboat" /></h1>
       {state?.tripped
         ? <div className="tripped-box">The alarm has tripped. Keep your phrase safe and offline. Claims open through the Canary program; never type your phrase into any other site.</div>
         : <p className="lede">If a quantum computer ever breaks Solana wallets, a wallet signature stops proving anything. Your lifeboat ticket still does.</p>}
@@ -59,7 +60,7 @@ export default function Lifeboat() {
             <button className="btn primary" onClick={() => setPhrase(newPhrase())}>Generate my secret phrase</button>
           ) : (
             <>
-              <div className="phrase mono">{phrase.split(' ').map((w, i) => <span key={i}><i>{i + 1}</i>{w}</span>)}</div>
+              <div className="phrase card">{phrase.split(' ').map((w, i) => <span key={i}><i>{i + 1}</i>{w}</span>)}</div>
               <div className="row">
                 <button className="btn" onClick={() => navigator.clipboard.writeText(phrase)}>Copy</button>
                 <button className="btn" onClick={() => setPhrase(newPhrase())}>New phrase</button>

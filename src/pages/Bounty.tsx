@@ -3,6 +3,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, signAndSend, usd, solscan, ago } from '../api';
 import { useCanary } from '../main';
+import { QuantumField, Orbitals, CountUp, BootText } from '../fx';
 
 const VERIFY = (seed: string) => `// node verify.mjs  (npm i @noble/curves @noble/hashes bs58)
 import { ed25519 } from '@noble/curves/ed25519.js';
@@ -37,21 +38,23 @@ export default function Bounty() {
 
   return (
     <div className="narrow wide">
-      <h1>The quantum tripwire</h1>
-      <div className="bounty-panel">
+      <h1><BootText text="The quantum tripwire" /></h1>
+      <div className="bounty-panel card">
+        <QuantumField />
+        <Orbitals size={190} alarm={state.tripped} />
         <div>
-          <div className="label">Bounty</div>
-          <div className="bounty-num big">{usd(state.bountyUsdc, 2)}</div>
-          <div className="muted small">USDC · checked {state.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'}</div>
+          <div className="label">Bounty · USDC</div>
+          <div className="bounty-num big"><CountUp value={state.bountyUsdc} /></div>
+          <div className="muted small">checked {state.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'} · private key: none</div>
+          <span className={state.tripped ? 'ket bad big' : 'ket ok big'}>|ψ⟩ = |{state.tripped ? 'TRIPPED' : 'ARMED'}⟩</span>
         </div>
-        <div className={state.tripped ? 'status bad big' : 'status ok big'}>{state.tripped ? 'TRIPPED' : 'ARMED'}</div>
       </div>
       {state.tripped && state.trippedBy && (
         <div className="tripped-box">Tripped by <a href={solscan(state.trippedBy, 'tx')} target="_blank" rel="noreferrer">this transaction</a>.</div>
       )}
 
       <h3>Tripwire address</h3>
-      <div className="addr mono">
+      <div className="addr card">
         <a href={solscan(state.tripwire)} target="_blank" rel="noreferrer">{state.tripwire}</a>
         <button className="link" onClick={() => navigator.clipboard.writeText(state.tripwire)}>copy</button>
       </div>
@@ -73,7 +76,7 @@ export default function Bounty() {
 
       <h3>Verify it yourself</h3>
       <p className="small muted">Seed phrase <span className="mono">"{state.tripwireSeed}"</span> + counter. This script should print counter {state.tripwireCounter} and the address above.</p>
-      <pre className="code">{VERIFY(state.tripwireSeed)}</pre>
+      <pre className="code notch">{VERIFY(state.tripwireSeed)}</pre>
 
       <h3>Grow the bounty</h3>
       <p className="small muted">Part of the platform's trading fees go here automatically. Anyone can add more. The bigger it is, the more likely the first quantum attacker sets off the alarm instead of stealing quietly.</p>

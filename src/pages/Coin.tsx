@@ -4,6 +4,8 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, Coin, signAndSend, usd, short, solscan } from '../api';
 import { useCanary } from '../main';
+import { Blocks } from './Home';
+import { Collapse } from '../fx';
 
 export default function CoinPage() {
   const { mint = '' } = useParams();
@@ -40,9 +42,9 @@ export default function CoinPage() {
     <div className="coin-layout">
       <section>
         <div className="coin-head">
-          <img src={coin.image} alt="" />
+          <div className="thumb"><img src={coin.image} alt="" /></div>
           <div>
-            <h1>{coin.name} <span className="tick">${coin.symbol}</span></h1>
+            <h1><Collapse text={coin.name} /> <span className="tick">${coin.symbol}</span></h1>
             <div className="muted small mono">
               <a href={solscan(coin.mint, 'token')} target="_blank" rel="noreferrer">{short(coin.mint, 6)}</a>
               {' · '}<button className="link" onClick={() => navigator.clipboard.writeText(coin.mint)}>copy</button>
@@ -53,20 +55,20 @@ export default function CoinPage() {
         </div>
         {coin.description && <p className="desc">{coin.description}</p>}
         <div className="stats">
-          <div><span>Market cap</span><b>{usd(coin.marketCap)}</b></div>
-          <div><span>Price</span><b className="mono">${(coin.price || 0).toPrecision(4)}</b></div>
-          <div><span>Raised</span><b>{usd(coin.raised)}</b></div>
-          <div><span>Volume</span><b>{usd(coin.volume)}</b></div>
+          <div className="stat card"><span>Market cap</span><b>{usd(coin.marketCap)}</b></div>
+          <div className="stat card"><span>Price</span><b className="mono">${(coin.price || 0).toPrecision(4)}</b></div>
+          <div className="stat card"><span>Raised</span><b>{usd(coin.raised)}</b></div>
+          <div className="stat card"><span>Volume</span><b>{usd(coin.volume)}</b></div>
         </div>
-        <div className="curve">
+        <div className="curve card">
           <div className="row between small"><span>Bonding curve</span><span>{pct}%{coin.migrated ? ' · graduated to Meteora' : ' to graduation ($40K MC)'}</span></div>
-          <div className="bar big"><i style={{ width: `${pct}%` }} /></div>
+          <Blocks value={pct / 100} n={32} big />
         </div>
-        <div className="chart">
+        <div className="chart card">
           <iframe title="chart" src={`https://dexscreener.com/solana/${coin.pool}?embed=1&theme=dark&info=0&trades=0`} />
         </div>
-        <div className="badge-box">
-          <h3>Quantum badge</h3>
+        <div className="badge-box card">
+          <h3>Quantum badge ■ verified on-chain</h3>
           <ul className="checks">
             <li className="yes">Mint authority revoked: no key can ever print more supply</li>
             <li className="yes">Metadata immutable</li>
@@ -77,7 +79,7 @@ export default function CoinPage() {
         </div>
       </section>
 
-      <aside className="trade">
+      <aside className="trade card">
         {state?.tripped ? (
           <div className="tripped-box">Circuit breaker on. Trading is paused. <Link to="/lifeboat">Go to the lifeboat</Link>.</div>
         ) : coin.migrated ? (
