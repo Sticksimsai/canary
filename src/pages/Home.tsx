@@ -3,7 +3,7 @@ import { startSinging, stopSinging, squawk } from '../sound';
 import { Link } from 'react-router-dom';
 import { api, Coin, usd, ago } from '../api';
 import { useCanary } from '../main';
-import { CagedCanary, CountUp, Reveal } from '../fx';
+import { CagedCanary, CountUp, Reveal, Icon } from '../fx';
 
 export function Progress({ value, big = false }: { value: number; big?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -29,10 +29,9 @@ export function AlarmCard({ compact = false }: { compact?: boolean }) {
       <span className="tag">LIVE QUANTUM ALARM</span>
       <button className={on ? 'cage-btn on' : 'cage-btn'} onClick={toggle} aria-label={on ? 'Stop the canary singing' : 'Hear the canary sing'}>
         <CagedCanary alarm={tripped} size={compact ? 150 : 190} />
-        <span className="hear">{tripped ? '🔊 hear the alarm' : on ? '🔇 shh, stop singing' : '🔊 tap to hear it sing'}</span>
       </button>
       <div className="bounty"><CountUp value={state?.bountyUsdc ?? 0} /> <small>USDC bounty</small></div>
-      <div className={tripped ? 'state bad' : 'state'}>{tripped ? '🚨 Alarm: quantum attack detected' : '♪ Singing: all clear'}</div>
+      <div className={tripped ? 'state bad' : 'state'}><i className="pip" />{tripped ? 'Alarm: quantum attack detected' : 'Singing · all clear'}</div>
       {!compact && <div className="cap">Held in a wallet nobody has the key to. If it ever moves, we all know. <Link to="/canary">How it works →</Link></div>}
     </div>
   );
@@ -58,16 +57,16 @@ export function ExplainerVideo() {
     <div className="film-video sticker">
       <video ref={ref} src="/video/canary-explainer.mp4" poster="/video/canary-explainer.jpg" muted loop playsInline preload="auto" controls={!muted}
         onVolumeChange={(e) => setMuted((e.target as HTMLVideoElement).muted)} />
-      {muted && <button className="sound-btn" onClick={soundOn}>🔊 Play with sound</button>}
+      {muted && <button className="sound-btn" onClick={soundOn}>Play with sound</button>}
     </div>
   );
 }
 
 const PROMISES = [
-  ['💵', 'Paired with USDC', 'Coins trade against dollars, not SOL. A market crash only hits one side.'],
-  ['🔑', 'No mint key', 'Nobody can print more of your coin. Ever. There is no key to steal.'],
-  ['🔒', 'Liquidity locked forever', 'When a coin graduates, its pool is locked permanently. No rugs.'],
-  ['🐤', 'Watched by the canary', 'If quantum computers ever break crypto keys, trading pauses here first.'],
+  ['usdc', 'Paired with USDC', 'Coins trade against dollars, not SOL. A market crash only hits one side.'],
+  ['nokey', 'No mint key', 'Nobody can print more of your coin. Ever. There is no key to steal.'],
+  ['lock', 'Liquidity locked forever', 'When a coin graduates, its pool is locked permanently. No rugs.'],
+  ['bird', 'Watched by the canary', 'If quantum computers ever break crypto keys, trading pauses here first.'],
 ];
 
 export default function Home() {
@@ -104,7 +103,7 @@ export default function Home() {
       <div className="section-head"><div><h2>Every coin, by default</h2><p>No settings to get wrong.</p></div></div>
       <div className="promise">
         {PROMISES.map(([ic, t, d], i) => (
-          <Reveal key={t} delay={i * 80}><div className="sticker tilt"><span className="ic">{ic}</span><b>{t}</b><p>{d}</p></div></Reveal>
+          <Reveal key={t} delay={i * 80}><div className="sticker lift promise-card"><Icon name={ic as any} /><b>{t}</b><p>{d}</p></div></Reveal>
         ))}
       </div>
 
@@ -122,15 +121,16 @@ export default function Home() {
       )}
       <div className="grid">
         {shown.map((c, i) => (
-          <Reveal key={c.mint} delay={Math.min(i, 8) * 50}>
-            <Link to={`/coin/${c.mint}`} className="coin-card sticker tilt">
-              <div className="coin-img">
-                <img src={c.image} alt="" loading="lazy" />
-                <span className={c.migrated ? 'chip grad' : 'chip'}>{c.migrated ? 'graduated' : ago(c.createdAt)}</span>
+          <Reveal key={c.mint} delay={Math.min(i, 8) * 40}>
+            <Link to={`/coin/${c.mint}`} className="coin-row">
+              <div className="coin-thumb"><img src={c.image} alt="" loading="lazy" /></div>
+              <div className="coin-info">
+                <div className="by">created by <span className="mono">{c.creator.slice(0, 4)}…{c.creator.slice(-4)}</span> · {ago(c.createdAt)}</div>
+                <div className="mcap">market cap: {usd(c.marketCap)}{c.migrated && <span className="grad-tag">graduated</span>}</div>
+                <div className="nm"><b>{c.name}</b> <span className="mono">(${c.symbol})</span></div>
+                {c.description && <p className="desc">{c.description}</p>}
+                <Progress value={c.migrated ? 1 : c.progress || 0} />
               </div>
-              <div className="coin-name">{c.name} <span>${c.symbol}</span></div>
-              <div className="coin-meta"><span>Market cap <b>{usd(c.marketCap)}</b></span><span>{Math.round((c.migrated ? 1 : c.progress || 0) * 100)}%</span></div>
-              <Progress value={c.migrated ? 1 : c.progress || 0} />
             </Link>
           </Reveal>
         ))}

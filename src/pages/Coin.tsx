@@ -60,7 +60,7 @@ export default function CoinPage() {
         </div>
         <div className="curve sticker">
           <div className="row between small" style={{ marginBottom: 8 }}>
-            <b>{coin.migrated ? 'Graduated to Meteora 🎓' : `${pct}% of the way to graduation`}</b>
+            <b>{coin.migrated ? 'Graduated to Meteora' : `${pct}% of the way to graduation`}</b>
             <span className="muted">{coin.migrated ? 'liquidity locked forever' : 'graduates at $40K market cap'}</span>
           </div>
           <Progress value={pct / 100} big />

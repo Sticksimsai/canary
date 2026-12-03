@@ -107,3 +107,35 @@ export function Mark({ size = 34 }: { size?: number }) {
     </svg>
   );
 }
+
+/* small hand-drawn icons (replace emoji) */
+export function Icon({ name, size = 40 }: { name: 'usdc' | 'nokey' | 'lock' | 'bird'; size?: number }) {
+  const s = { fill: 'none', stroke: 'var(--ink)', strokeWidth: 2.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden className="ink-icon">
+      <g filter="url(#ink)">
+        {name === 'usdc' && <>
+          <circle cx="24" cy="24" r="17" {...s} fill="#bfe8cc" />
+          <path d="M29 17.5c-1.5-1.6-3.4-2.2-5.2-2.2-3 0-5 1.6-5 3.9 0 5.4 10.6 2.8 10.6 8.6 0 2.4-2.2 4.1-5.4 4.1-2.2 0-4.2-.9-5.6-2.4M24 12.5v23" {...s} />
+        </>}
+        {name === 'nokey' && <>
+          <circle cx="15" cy="24" r="7" {...s} fill="#ffe27a" />
+          <path d="M22 24h18M35 24v5M30 24v4" {...s} />
+          <path d="M8 40L40 8" {...s} stroke="var(--red)" strokeWidth={3.4} />
+        </>}
+        {name === 'lock' && <>
+          <path d="M16 21v-5c0-5 3.6-8 8-8s8 3 8 8v5" {...s} />
+          <rect x="11" y="21" width="26" height="19" rx="3" {...s} fill="#ffcd2e" />
+          <path d="M24 28v5" {...s} />
+        </>}
+        {name === 'bird' && <>
+          <path d="M9 30l-5 7 7-3" {...s} fill="#ffcd2e" />
+          <ellipse cx="20" cy="29" rx="12" ry="9" {...s} fill="#ffcd2e" />
+          <circle cx="31" cy="19" r="7" {...s} fill="#ffcd2e" />
+          <path d="M37 17l6 2.5-6 2" {...s} fill="#ff8a3d" />
+          <circle cx="33" cy="18" r="1.3" fill="var(--ink)" stroke="none" />
+        </>}
+      </g>
+    </svg>
+  );
+}

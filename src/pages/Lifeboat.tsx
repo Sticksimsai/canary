@@ -97,7 +97,7 @@ export default function Lifeboat() {
           <h3>Your seats</h3>
           <ul className="tickets">
             {tickets.map((t) => (
-              <li key={t.tx}>🛟 <span className="mono">{t.commitment.slice(0, 14)}…</span>
+              <li key={t.tx}><span className="mono">{t.commitment.slice(0, 14)}…</span>
                 <a href={solscan(t.tx, 'tx')} target="_blank" rel="noreferrer">on-chain proof</a> <span className="muted">{ago(t.at)}</span></li>
             ))}
           </ul>

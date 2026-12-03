@@ -46,7 +46,7 @@ export default function Bounty() {
         <CagedCanary alarm={state.tripped} size={200} />
         <div>
           <div className="bounty"><CountUp value={state.bountyUsdc} /> <small>USDC</small></div>
-          <div className={state.tripped ? 'state bad' : 'state'}>{state.tripped ? '🚨 Alarm: the bounty moved' : '♪ Singing: the bounty hasn’t moved'}</div>
+          <div className={state.tripped ? 'state bad' : 'state'}><i className="pip" />{state.tripped ? 'Alarm: the bounty moved' : 'Singing · the bounty hasn’t moved'}</div>
           <p className="small muted" style={{ marginTop: 10 }}>Checked {state.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'}</p>
           {state.tripped && state.trippedBy && <p>It moved in <a href={solscan(state.trippedBy, 'tx')} target="_blank" rel="noreferrer">this transaction</a>. <Link to="/lifeboat">Go to the lifeboat →</Link></p>}
         </div>
