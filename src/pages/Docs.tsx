@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useCanary } from '../main';
 import { usd, solscan } from '../api';
 import { VERIFY } from './Bounty';
+import { Film, HowVideo } from '../fx';
+import { DeriveAnim, FeeFlow, CurveAnim, CollapseDemo } from '../docsfx';
 
 const PROGRAM = 'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj';
 const PLATFORM = 'nNHqApGKZn8V6csTsMwBPFRu4SrWosqqgySQRufsRef';
@@ -55,11 +57,13 @@ export default function Docs() {
           <span className="eyebrow">Docs</span>
           <h1>How <em>Qpad</em> works</h1>
           <p className="lead">Qpad is a memecoin launchpad on Solana. Every coin is paired with USDC, has a fixed supply, locks its liquidity when it graduates, and is watched by a public quantum alarm called the Qubit.</p>
-          <p>Coins are created on Raydium LaunchLab under the Qpad platform. Our server builds each transaction and your wallet signs it; Qpad never holds your funds or keys.</p>
+          <HowVideo />
+          <p style={{ marginTop: 18 }}>Coins are created on Raydium LaunchLab under the Qpad platform. Our server builds each transaction and your wallet signs it; Qpad never holds your funds or keys.</p>
         </section>
 
         <section id="canary">
           <h2>The Qubit</h2>
+          <div className="docs-banner"><Film name="qubit" /></div>
           <p>The Qubit is a wallet holding a USDC bounty that nobody holds the key to. The name is a metaphor: like a qubit, it has two states that matter. While the bounty sits untouched it is <b>coherent</b>, and nobody has broken the keys. If the bounty ever moves it has <b>collapsed</b>, and quantum has arrived.</p>
           <ol>
             <li><b>No key exists.</b> The address was made by hashing a public phrase onto the Ed25519 curve. No private key was ever generated, by us or anyone.</li>
@@ -73,12 +77,15 @@ export default function Docs() {
         <section id="verify">
           <h2>Verify it yourself</h2>
           <p>The Qubit's address comes from hashing <span className="mono">"{state?.tripwireSeed ?? 'QPAD/QUBIT/v1/'}"</span> plus a counter with SHA-512 until the result decodes as a point on the curve. This script reproduces it:</p>
+          <DeriveAnim seed={state?.tripwireSeed ?? 'QPAD/QUBIT/v1/'} counter={state?.tripwireCounter ?? 1} address={state?.tripwire ?? ''} />
           <pre className="code">{VERIFY(state?.tripwireSeed ?? 'QPAD/QUBIT/v1/')}</pre>
           <p>It prints counter {state?.tripwireCounter ?? 0} and the address <span className="mono">{state?.tripwire ?? '…'}</span>. Because the point came from a hash, nobody knows a scalar that produces it.</p>
         </section>
 
         <section id="keeper">
           <h2>How the bounty grows</h2>
+          <div className="docs-banner"><Film name="keeper" /></div>
+          <FeeFlow share={share} every={every} />
           <p>A small keeper wallet is set as the Qpad platform's fee-claim wallet. Every {every} minutes it:</p>
           <ol>
             <li>claims the platform fees collected on LaunchLab, once at least $5 has built up;</li>
@@ -102,6 +109,8 @@ export default function Docs() {
 
         <section id="curve">
           <h2>Curve and graduation</h2>
+          <div className="docs-banner"><Film name="curve" /></div>
+          <CurveAnim />
           <table className="kv"><tbody>
             <tr><td>Starting market cap</td><td>$4,000</td></tr>
             <tr><td>Graduation market cap</td><td>$40,000</td></tr>
@@ -161,6 +170,7 @@ export default function Docs() {
 
         <section id="lifeboat">
           <h2>Entangle</h2>
+          <div className="docs-banner"><Film name="entangle" /></div>
           <p>Entangling links your wallet to a secret only you hold. Your wallet signs a memo containing a hash of a 12-word phrase you keep offline. The phrase is hashed in your browser and never leaves your device; only the hash goes on-chain, in a memo.</p>
           <p>If keys are ever broken, the dated on-chain record is your proof that the wallet was yours before anything happened. Recovery based on these proofs is planned for a later phase; today, entangling only creates the record.</p>
           <p className="callout">Never use your wallet's recovery phrase here, and never type your entanglement phrase into any other site.</p>
@@ -175,6 +185,7 @@ export default function Docs() {
             <li>the keeper stops claiming and moving fees;</li>
             <li>the status strip on every page turns red and points to Entangle.</li>
           </ol>
+          <CollapseDemo />
           <p className="callout">The pause is enforced by Qpad's server, which builds every transaction for this site. It is not an on-chain switch, so it can't stop trades made directly against LaunchLab or Raydium from other apps.</p>
         </section>
 
