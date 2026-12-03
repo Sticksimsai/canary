@@ -972,4 +972,4 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
   .w2-look { min-height: 0; }
 }
 .dev-bal { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
-.dev-bal.bad { color: #ffb3b9; }
+.dev-bal.swap { color: var(--ink); padding: 10px 12px; border: 1px solid var(--gold-2); border-radius: 3px; background: #14120d; } .dev-bal.swap b { color: var(--yellow); font-weight: 500; }

@@ -299,6 +299,43 @@ app.post('/api/bounty/fund/build', wrap(async (req, res) => {
   res.json({ txs: [await finalizeLegacy(tx, ownerPk)] });
 }));
 
+// ── SOL → USDC, for wallets that hold SOL but want a USDC dev buy ────────
+// Uses Raydium's Trade API: quote an exact USDC output, then build the swap for the wallet to sign.
+const WSOL = 'So11111111111111111111111111111111111111112';
+const TRADE_API = 'https://transaction-v1.raydium.io';
+const LAUNCH_SOL_RESERVE = 0.05 * 1e9; // keep this much SOL back for the launch itself
+async function quoteUsdcOut(usdcRaw) {
+  const u = `${TRADE_API}/compute/swap-base-out?inputMint=${WSOL}&outputMint=${USDC_MINT.toBase58()}&amount=${usdcRaw}&slippageBps=100&txVersion=V0`;
+  const q = await fetch(u, { signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json' } }).then((r) => r.json());
+  if (!q?.success || !q.data) throw httpErr(502, 'Could not get a SOL to USDC price right now. Try again in a moment.');
+  // base-out: inputAmount is the expected SOL, otherAmountThreshold the most SOL it may take with slippage
+  return { quote: q, solIn: Number(q.data.inputAmount), solMax: Number(q.data.otherAmountThreshold || q.data.inputAmount) };
+}
+app.get('/api/usdc-swap/quote', wrap(async (req, res) => {
+  const raw = Math.ceil(Number(req.query.usdc || 0) * 10 ** QUOTE_DECIMALS);
+  if (!(raw > 0)) throw httpErr(400, 'Enter an amount');
+  const { solIn, solMax } = await quoteUsdcOut(raw);
+  res.json({ sol: solIn / 1e9, solMax: solMax / 1e9, reserve: LAUNCH_SOL_RESERVE / 1e9 });
+}));
+app.post('/api/usdc-swap/build', wrap(async (req, res) => {
+  if (db.tripwire.tripped) throw httpErr(423, 'The Qubit has collapsed. Launches are closed.');
+  const owner = pk(req.body?.owner, 'wallet');
+  const raw = Math.ceil(Number(req.body?.usdc || 0) * 10 ** QUOTE_DECIMALS);
+  if (!(raw > 0) || raw > LL.RAISE_USDC * 10 ** QUOTE_DECIMALS) throw httpErr(400, 'Enter an amount');
+  const { quote, solIn, solMax } = await quoteUsdcOut(raw);
+  const lamports = await connection.getBalance(owner);
+  if (lamports < solMax + LAUNCH_SOL_RESERVE) {
+    throw httpErr(400, `Not enough SOL. The swap needs about ${(solMax / 1e9).toFixed(3)} SOL plus ${(LAUNCH_SOL_RESERVE / 1e9).toFixed(2)} SOL for the launch, and this wallet has ${(lamports / 1e9).toFixed(3)} SOL.`);
+  }
+  const t = await fetch(`${TRADE_API}/transaction/swap-base-out`, {
+    method: 'POST', signal: AbortSignal.timeout(12_000), headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ computeUnitPriceMicroLamports: '50000', swapResponse: quote, txVersion: 'V0', wallet: owner.toBase58(), wrapSol: true, unwrapSol: false }),
+  }).then((r) => r.json());
+  const txs = (Array.isArray(t?.data) ? t.data : t?.data ? [t.data] : []).map((d) => d.transaction).filter(Boolean);
+  if (!t?.success || !txs.length) throw httpErr(502, 'Could not build the SOL to USDC swap: ' + String(t?.msg || 'no transaction returned').slice(0, 160));
+  res.json({ txs, sol: solIn / 1e9, solMax: solMax / 1e9 });
+}));
+
 // ── Disposable wallets ────────────────────────────────────────────────
 // A throwaway keypair made in the buyer's browser. The main wallet only ever signs a plain
 // transfer into it; the disposable wallet signs the trades and holds the coins. The server

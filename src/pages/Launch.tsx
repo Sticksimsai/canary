@@ -30,6 +30,17 @@ export default function Launch() {
     load(); const t = setInterval(load, 20_000);
     return () => { live = false; clearInterval(t); };
   }, [publicKey?.toBase58()]);
+  // When the wallet is short of USDC for the dev buy, price the SOL it would take to cover the gap.
+  const [swapQ, setSwapQ] = useState<{ sol: number; solMax: number } | null>(null);
+  const devAmt = Number(f.devBuy) || 0;
+  const gap = usdcBal !== null && devAmt > usdcBal ? Math.ceil((devAmt - usdcBal) * 100) / 100 : 0;
+  useEffect(() => {
+    setSwapQ(null);
+    if (!(gap > 0)) return;
+    let live = true;
+    const t = setTimeout(() => api<{ sol: number; solMax: number }>(`/api/usdc-swap/quote?usdc=${gap}`).then((q) => live && setSwapQ(q)).catch(() => {}), 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [gap]);
   const set = (k: keyof typeof f) => (e: any) => setF({ ...f, [k]: e.target.value });
 
   async function onFile(file?: File) {
@@ -49,8 +60,21 @@ export default function Launch() {
     if (!publicKey || !signTransaction) return setVisible(true);
     setErr(''); setBusy('preparing…');
     try {
+      if (gap > 0) {
+        // Step 1: swap just enough SOL to USDC for the dev buy. Step 2: the launch itself.
+        setBusy('Step 1 of 2 · approve the SOL to USDC swap…');
+        const sw = await api('/api/usdc-swap/build', { owner: publicKey.toBase58(), usdc: gap });
+        await signAndSend(sw.txs, signTransaction, { kind: 'usdc-swap' });
+        setBusy('Step 1 of 2 · swap done, checking your USDC…');
+        for (let i = 0; i < 12; i++) {
+          const bal = await api<{ usdc: number }>(`/api/disposable/${publicKey.toBase58()}`).catch(() => null);
+          if (bal) { setUsdcBal(bal.usdc); if (bal.usdc >= devAmt) break; }
+          await new Promise((ok) => setTimeout(ok, 1500));
+        }
+        setBusy('Step 2 of 2 · preparing your launch…');
+      }
       const b = await api('/api/launch/build', { creator: publicKey.toBase58(), ...f, image });
-      setBusy('confirm in your wallet…');
+      setBusy(gap > 0 ? 'Step 2 of 2 · approve the launch…' : 'confirm in your wallet…');
       await signAndSend(b.txs, signTransaction, { kind: 'launch', mint: b.mint });
       nav(`/coin/${b.mint}`);
     } catch (e: any) { setErr(e.message); } finally { setBusy(''); }
@@ -113,8 +137,10 @@ export default function Launch() {
           </div>
           <div className="ticker-input"><input inputMode="decimal" value={f.devBuy} placeholder="0" onChange={(e) => setF({ ...f, devBuy: e.target.value.replace(/[^0-9.]/g, '') })} /><span>USDC</span></div>
           {publicKey && usdcBal !== null && (
-            <p className={short$ ? 'dev-bal bad' : 'dev-bal'}>
-              {short$ ? `Your wallet has ${usdcBal.toFixed(2)} USDC, not enough for this dev buy. Add USDC or lower it.` : `Your wallet has ${usdcBal.toFixed(2)} USDC. The dev buy is paid in USDC.`}
+            <p className={short$ ? 'dev-bal swap' : 'dev-bal'}>
+              {short$
+                ? <>Your wallet has {usdcBal.toFixed(2)} USDC. Qpad will first swap <b>{swapQ ? `about ${swapQ.sol.toFixed(3)} SOL` : 'some SOL'}</b> into the {gap.toFixed(2)} USDC you are short, then launch. Two approvals in your wallet.</>
+                : `Your wallet has ${usdcBal.toFixed(2)} USDC. The dev buy is paid in USDC.`}
             </p>
           )}
           <div className="dev-est">
@@ -132,8 +158,8 @@ export default function Launch() {
             <li><span>Cost</span><b>{dev > 0 ? `$${dev.toLocaleString()} USDC dev buy + network fees` : 'Network fees only'}</b></li>
             <li><span>You earn</span><b>0.5% of every trade</b></li>
           </ul>
-          <button className="btn primary full pf-go" disabled={!!busy || !!closed || (!!publicKey && (!ready || !xOk || short$))} onClick={launch}>
-            {busy || (!publicKey ? 'Connect wallet' : !ready ? `Add ${missing.join(', ')}` : short$ ? 'Not enough USDC for the dev buy' : 'Launch coin')}
+          <button className="btn primary full pf-go" disabled={!!busy || !!closed || (!!publicKey && (!ready || !xOk))} onClick={launch}>
+            {busy || (!publicKey ? 'Connect wallet' : !ready ? `Add ${missing.join(', ')}` : short$ ? 'Swap SOL to USDC, then launch' : 'Launch coin')}
           </button>
           {err && <p className="msg">{err}</p>}
         </section>
