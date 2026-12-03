@@ -15,13 +15,14 @@ import Launch from './pages/Launch';
 import Bounty from './pages/Bounty';
 import Lifeboat from './pages/Lifeboat';
 import Admin from './pages/Admin';
+import VaultPage from './pages/Vault';
 
 const StateCtx = createContext<{ state: State | null; refresh: () => void }>({ state: null, refresh: () => {} });
 export const useCanary = () => useContext(StateCtx);
 
 function Shell() {
   const [state, setState] = useState<State | null>(null);
-  const refresh = () => api<State>('/api/state').then(setState).catch(() => {});
+  const refresh = () => api<State>('/api/state').then((s) => { (window as any).__cluster = s.cluster; setState(s); }).catch(() => {});
   useEffect(() => { refresh(); const t = setInterval(refresh, 20_000); return () => clearInterval(t); }, []);
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
@@ -39,6 +40,7 @@ function Shell() {
         <Link to="/" className="brand"><Mark /> canary</Link>
         <nav>
           <NavLink to="/" end>Coins</NavLink>
+          <NavLink to="/vault">Vault</NavLink>
           <NavLink to="/launch">Launch</NavLink>
           <NavLink to="/canary">The canary</NavLink>
           <NavLink to="/lifeboat">Lifeboat</NavLink>
@@ -49,6 +51,7 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/coin/:mint" element={<CoinPage />} />
+          <Route path="/vault" element={<VaultPage />} />
           <Route path="/launch" element={<Launch />} />
           <Route path="/canary" element={<Bounty />} />
           <Route path="/bounty" element={<Bounty />} />
@@ -68,7 +71,7 @@ function Shell() {
 const wallets: never[] = []; // Phantom, Solflare, Backpack etc. register themselves via Wallet Standard
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ConnectionProvider endpoint="https://api.mainnet-beta.solana.com">
+    <ConnectionProvider endpoint={import.meta.env.VITE_RPC || 'https://api.mainnet-beta.solana.com'}>
       <WalletProvider wallets={wallets} autoConnect>
         <WalletModalProvider>
           <BrowserRouter><Shell /></BrowserRouter>

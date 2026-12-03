@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, Coin, usd, ago } from '../api';
 import { useCanary } from '../main';
-import { CagedCanary, ExplainerFilm, CountUp, Reveal } from '../fx';
+import { CagedCanary, ExplainerFilm, CountUp, Reveal, VaultDoor } from '../fx';
 
 export function Progress({ value, big = false }: { value: number; big?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -25,8 +25,8 @@ export function AlarmCard({ compact = false }: { compact?: boolean }) {
 
 const PROMISES = [
   ['💵', 'Paired with USDC', 'Coins trade against dollars, not SOL. A market crash only hits one side.'],
-  ['🔑', 'No mint key', 'Nobody can print more of your coin. Ever. There is no key to steal.'],
-  ['🔒', 'Liquidity locked forever', 'When a coin graduates, its pool is locked permanently. No rugs.'],
+  ['🔑', 'Nothing to crack', 'No mint key, and graduated liquidity is burned. No keys for a hacker, or a quantum computer, to steal.'],
+  ['🔐', 'Keyless vault', 'Buy into a vault with no private key. Drainers get nothing, and sales only pay out to your home wallet.'],
   ['🐤', 'Watched by the canary', 'If quantum computers ever break crypto keys, trading pauses here first.'],
 ];
 
@@ -68,6 +68,18 @@ export default function Home() {
         ))}
       </div>
 
+      <Reveal>
+        <Link to="/vault" className="vault-teaser sticker tilt">
+          <VaultDoor size={150} />
+          <div>
+            <span className="eyebrow">new · like a disposable card</span>
+            <h2>Buy into a vault nobody has a key to</h2>
+            <p>Pay USDC from your wallet, and the coins land in your keyless vault instead. Sign a dodgy transaction? There's nothing for the drainer to take. Sell, and the dollars can only go home to you.</p>
+            <span className="btn primary">Open my vault →</span>
+          </div>
+        </Link>
+      </Reveal>
+
       <div className="section-head">
         <div><h2>Coins</h2><p>Newest first. Prices in USDC.</p></div>
         <input className="search" placeholder="Search name or ticker" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -76,8 +88,8 @@ export default function Home() {
       {coins && !shown.length && (
         <div className="empty sticker">
           <CagedCanary size={110} />
-          <p>{q ? 'No coins match that search.' : state?.configKey ? 'No coins yet. The canary is waiting for the first one.' : 'Launches open very soon.'}</p>
-          {state?.configKey && !q && <Link to="/launch" className="btn primary">Launch the first coin</Link>}
+          <p>{q ? 'No coins match that search.' : state?.platformReady ? 'No coins yet. The canary is waiting for the first one.' : 'Launches open very soon.'}</p>
+          {state?.platformReady && !q && <Link to="/launch" className="btn primary">Launch the first coin</Link>}
         </div>
       )}
       <div className="grid">
@@ -99,7 +111,8 @@ export default function Home() {
       <div className="section-head"><div><h2>Questions</h2></div></div>
       <div className="faq">
         {[
-          ['Is this real quantum protection?', 'It protects the parts we control: no mint keys, locked liquidity, and USDC pairs. Your own wallet still uses normal Solana keys. The canary is an early warning, not a force field.'],
+          ['Is this real quantum protection?', 'It protects the parts we control: no mint keys, burned liquidity, keyless vaults and USDC pairs. Your own wallet still uses normal Solana keys. The canary is an early warning, not a force field.'],
+          ['What is the vault?', 'A program account on Solana with no private key. Coins you buy into it can only be sold inside it, with the USDC paid to your home address, or sent to that home address. Changing home needs your 12 rescue words, or a 72-hour wait your words can cancel.'],
           ['Who controls the bounty wallet?', 'Nobody. Its address was generated from a public phrase, so no private key was ever created. Anyone can check this on the canary page.'],
           ['What happens if the alarm rings?', 'Launching and trading on Canary pause, so stolen coins can’t be dumped into USDC here. Holders then use their lifeboat phrase to prove what’s theirs.'],
           ['What does it cost?', 'Launching is free apart from Solana network fees. Each trade has a 1% fee: half to the coin’s creator, half to the platform, which feeds part of it to the bounty.'],

@@ -2,16 +2,18 @@
   "name": "canary",
   "version": "1.0.0",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "vault:build": "cargo build-sbf --manifest-path programs/canary-vault/Cargo.toml && cp target/deploy/canary_vault.so programs/canary-vault/deploy/canary_vault_mainnet.so",
+    "vault:build-test": "cargo build-sbf --manifest-path programs/mock-launchlab/Cargo.toml && cargo build-sbf --manifest-path programs/canary-vault/Cargo.toml --features mock && cp target/deploy/canary_vault.so target/deploy/canary_vault_mock.so",
+    "vault:test": "cd programs/vault-tests && cargo test && cd js && npm i --silent && cd ../../.. && node scripts/vault-e2e.mjs"
   },
   "license": "ISC",
   "dependencies": {
-    "@meteora-ag/dynamic-bonding-curve-sdk": "^2.0.1",
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
+    "@raydium-io/raydium-sdk-v2": "^0.2.87-alpha",
     "@scure/bip39": "^2.4.0",
     "@solana/spl-token": "^0.4.15",
     "@solana/wallet-adapter-base": "^0.9.28",
@@ -20,6 +22,7 @@
     "@solana/web3.js": "^1.99.0",
     "bn.js": "^5.2.5",
     "bs58": "^6.0.0",
+    "decimal.js": "^10.6.0",
     "express": "^5.3.0",
     "multer": "^2.5.0",
     "react": "^19.3.1",

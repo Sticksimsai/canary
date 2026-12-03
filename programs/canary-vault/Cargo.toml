@@ -1,0 +1,26 @@
+[package]
+name = "canary-vault"
+version = "0.1.0"
+description = "Canary keyless vault: bags live in a program account with no private key; sells and withdrawals only go home."
+edition = "2021"
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "canary_vault"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+# Build with --features devnet to point at Raydium's devnet LaunchLab and devnet USDC.
+devnet = []
+# Test build: trusts the mock LaunchLab used by the local test suite.
+mock = []
+
+[dependencies]
+anchor-lang = "0.31.1"
+anchor-spl = { version = "0.31.1", default-features = false, features = ["token", "token_2022", "associated_token"] }

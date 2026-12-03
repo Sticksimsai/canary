@@ -262,3 +262,71 @@ export function Mark({ size = 34 }: { size?: number }) {
     </svg>
   );
 }
+
+/* ── the vault ────────────────────────────────────────────── */
+// A hand-drawn round safe door. `open` swings it ajar and shows the bags inside;
+// `spin` turns the dial (used while a transaction is confirming); `drop` drops a coin in.
+export function VaultDoor({ open = false, spin = false, drop = 0, size = 220, label }: { open?: boolean; spin?: boolean; drop?: number; size?: number; label?: string }) {
+  return (
+    <svg viewBox="0 0 240 240" width={size} height={size} className={`vault-svg${open ? ' open' : ''}${spin ? ' spin' : ''}`} aria-hidden>
+      <g filter="url(#ink)">
+        <rect className="v-body" x="14" y="14" width="212" height="212" rx="26" />
+        <circle className="v-hole" cx="120" cy="120" r="84" />
+        <g className="v-inside">
+          <circle className="v-coin" cx="96" cy="150" r="17" /><circle className="v-coin" cx="132" cy="160" r="17" /><circle className="v-coin" cx="116" cy="134" r="17" />
+          <text className="v-coin-txt" x="116" y="140">$</text>
+        </g>
+        <g className="v-door">
+          <circle className="v-face" cx="120" cy="120" r="80" />
+          <circle className="v-ring" cx="120" cy="120" r="62" />
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+            <circle key={a} className="v-bolt" cx={120 + 70 * Math.cos((a * Math.PI) / 180)} cy={120 + 70 * Math.sin((a * Math.PI) / 180)} r="4.5" />
+          ))}
+          <g className="v-dial">
+            <circle className="v-dial-face" cx="120" cy="120" r="30" />
+            {Array.from({ length: 12 }, (_, i) => i * 30).map((a) => (
+              <path key={a} className="v-tick" d={`M${120 + 24 * Math.cos((a * Math.PI) / 180)} ${120 + 24 * Math.sin((a * Math.PI) / 180)} L${120 + 29 * Math.cos((a * Math.PI) / 180)} ${120 + 29 * Math.sin((a * Math.PI) / 180)}`} />
+            ))}
+            <path className="v-handle" d="M120 120 L120 96 M120 120 L141 132 M120 120 L99 132" />
+            <circle className="v-knob" cx="120" cy="120" r="8" />
+          </g>
+          <path className="v-hinge" d="M38 96 L38 144" />
+        </g>
+        <path className="v-feet" d="M44 226 L44 234 M196 226 L196 234" />
+      </g>
+      {drop > 0 && (
+        <g key={drop} className="v-drop">
+          <circle className="v-coin" cx="120" cy="-10" r="15" />
+          <text className="v-coin-txt" x="120" y="-4">$</text>
+        </g>
+      )}
+      {label && <text className="v-label" x="120" y="236">{label}</text>}
+    </svg>
+  );
+}
+
+// "Where can my money go?" map: one solid road home, every other road crossed out.
+export function RouteMap({ homeLabel = 'home' }: { homeLabel?: string }) {
+  return (
+    <svg viewBox="0 0 520 210" className="film-svg route-svg" aria-hidden>
+      <g filter="url(#ink)">
+        <rect className="fill-yellow ink" x="14" y="62" width="128" height="86" rx="14" />
+        <circle className="ink" cx="78" cy="105" r="24" /><circle className="fill-ink" cx="78" cy="105" r="5" />
+        <path className="draw ink" pathLength={1} d="M146 105 C 230 105, 300 105, 372 105" style={{ animationDelay: '200ms' }} />
+        <path className="draw ink" pathLength={1} d="M360 94 L374 105 L360 116" style={{ animationDelay: '900ms' }} />
+        <g className="pop" style={{ animationDelay: '1000ms' }}>
+          <path className="fill-green ink" d="M384 116 L440 74 L496 116 L496 160 L384 160 Z" />
+          <rect className="fill-paper ink" x="428" y="128" width="24" height="32" rx="3" />
+        </g>
+        <path className="draw ink dashed" pathLength={1} d="M146 80 C 200 40, 250 30, 300 28" style={{ animationDelay: '400ms' }} />
+        <path className="draw ink dashed" pathLength={1} d="M146 130 C 200 170, 250 182, 300 184" style={{ animationDelay: '500ms' }} />
+        <path className="draw red thick" pathLength={1} d="M270 14 L300 44 M300 14 L270 44" style={{ animationDelay: '1300ms' }} />
+        <path className="draw red thick" pathLength={1} d="M270 170 L300 200 M300 170 L270 200" style={{ animationDelay: '1450ms' }} />
+      </g>
+      <text className="hand" x="78" y="182">your vault</text>
+      <text className="hand" x="440" y="190">{homeLabel}</text>
+      <text className="hand route-r" x="262" y="34">drainers</text>
+      <text className="hand route-r" x="262" y="200">scam sites</text>
+    </svg>
+  );
+}

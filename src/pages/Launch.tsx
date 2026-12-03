@@ -42,7 +42,7 @@ export default function Launch() {
   }
 
   if (state?.tripped) return <div className="tripped-box">The alarm has gone off, so launches are closed.</div>;
-  const closed = state && !state.configKey;
+  const closed = state && !state.platformReady;
   const ready = !!image && !!f.name && !!f.symbol;
 
   return (
@@ -66,7 +66,7 @@ export default function Launch() {
             {busy || (!publicKey ? 'Connect wallet to launch' : ready ? 'Launch it 🚀' : 'Add a picture, name and ticker')}
           </button>
           {err && <p className="msg">{err}</p>}
-          <p className="small muted">Every coin starts at a $4K market cap and graduates to Meteora at $40K, paired with USDC. You earn half of the 1% trading fee.</p>
+          <p className="small muted">Every coin starts at a $4K market cap and graduates to a Raydium pool at $40K, paired with USDC. Launches run on Raydium LaunchLab. You earn half of the 1% trading fee.</p>
         </div>
       </div>
 

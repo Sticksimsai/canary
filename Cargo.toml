@@ -1,0 +1,11 @@
+[workspace]
+resolver = "3"
+members = ["programs/canary-vault", "programs/mock-launchlab"]
+
+[workspace.package]
+rust-version = "1.84"
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1

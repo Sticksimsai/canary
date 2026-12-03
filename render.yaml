@@ -19,3 +19,7 @@ services:
         value: https://api.mainnet-beta.solana.com
       - key: ADMIN_WALLET
         sync: false
+      - key: CLUSTER
+        value: mainnet
+      - key: VAULT_PROGRAM_ID
+        sync: false
