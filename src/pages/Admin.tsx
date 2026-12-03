@@ -56,7 +56,7 @@ export default function Admin() {
       <h1>Admin</h1>
       {!info ? <p className="muted">Reading LaunchLab…</p> : (
         <>
-          <h3>1 · Qanary platform on Raydium LaunchLab</h3>
+          <h3>1 · Qpad platform on Raydium LaunchLab</h3>
           {!info.usdcConfig && <div className="tripped-box">Raydium's USDC LaunchLab config wasn't found. Launches can't use USDC until it exists.</div>}
           {p?.exists ? (
             <div className="sticker" style={{ padding: 14 }}>
@@ -77,7 +77,7 @@ export default function Admin() {
               </label>
               <button className="btn primary" style={{ marginTop: 12 }} disabled={busy || !cp || !info.usdcConfig}
                 onClick={() => run('/api/admin/platform/build', { cpConfigId: cp }, 'platform', 'Platform created. Launches are open.')}>
-                {busy ? 'Confirm in wallet…' : 'Create Qanary platform'}
+                {busy ? 'Confirm in wallet…' : 'Create Qpad platform'}
               </button>
             </>
           )}

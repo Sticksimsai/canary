@@ -32,19 +32,19 @@ function Chart({ candles, trades, supply, currentMc }: { candles: Candle[]; trad
   const ticks = [0, 0.5, 1].map((k) => lo + (hi - lo) * k);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="coin-chart">
-      {ticks.map((v) => <g key={v}><line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke="rgba(29,27,22,.08)" /><text x={W - P.r + 6} y={y(v) + 4}>{fmtMc(v)}</text></g>)}
-      <path d={`${line} L ${x(bars.length - 1)} ${H - P.b} L ${x(0)} ${H - P.b} Z`} fill="rgba(255,205,46,.18)" />
+      {ticks.map((v) => <g key={v}><line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.06)" /><text x={W - P.r + 6} y={y(v) + 4}>{fmtMc(v)}</text></g>)}
+      <path d={`${line} L ${x(bars.length - 1)} ${H - P.b} L ${x(0)} ${H - P.b} Z`} fill="rgba(245,200,66,.08)" />
       {bars.length > 1 && bars.map((b, i) => {
         const up = b.c >= b.o;
         return (
           <g key={i}>
-            <line x1={x(i)} x2={x(i)} y1={y(mc(b.h))} y2={y(mc(b.l))} stroke="var(--ink)" strokeWidth="1.2" />
+            <line x1={x(i)} x2={x(i)} y1={y(mc(b.h))} y2={y(mc(b.l))} stroke={up ? '#45c27a' : '#f0616d'} strokeWidth="1.2" />
             <rect x={x(i) - bw / 2} width={bw} y={y(mc(Math.max(b.o, b.c)))} height={Math.max(1.5, Math.abs(y(mc(b.o)) - y(mc(b.c))))}
-              fill={up ? '#7ee2a1' : '#ff9a9d'} stroke="var(--ink)" strokeWidth="1.2" rx="1.5" />
+              fill={up ? '#45c27a' : '#f0616d'} stroke={up ? '#45c27a' : '#f0616d'} strokeWidth="1.2" rx="1.5" />
           </g>
         );
       })}
-      <path d={line} fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeDasharray="2 4" opacity=".5" />
+      <path d={line} fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeDasharray="2 4" opacity=".35" />
     </svg>
   );
 }

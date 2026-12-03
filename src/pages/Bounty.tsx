@@ -6,7 +6,7 @@ import { api, signAndSend, solscan, ago, usd } from '../api';
 import { useCanary } from '../main';
 import { CagedCanary, CountUp } from '../fx';
 
-const VERIFY = (seed: string) => `// node verify.mjs   (npm i @noble/curves @noble/hashes bs58)
+export const VERIFY = (seed: string) => `// node verify.mjs   (npm i @noble/curves @noble/hashes bs58)
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha512 } from '@noble/hashes/sha2.js';
 import bs58 from 'bs58';
@@ -42,7 +42,7 @@ export default function Bounty() {
   return (
     <div className="narrow wide">
       <h1>Meet the canary</h1>
-      <p className="hand-note" style={{ marginTop: 6 }}>miners took canaries underground. if the bird stopped singing, everyone got out.</p>
+      <p className="hand-note" style={{ marginTop: 6 }}>Miners took canaries underground. If the bird stopped singing, everyone got out.</p>
 
       <div className="canary-panel sticker">
         <CagedCanary alarm={state.tripped} size={200} />
@@ -60,7 +60,7 @@ export default function Bounty() {
         <li><b>A wallet nobody can open.</b> Normally a wallet starts with a secret key. We made this one backwards, from a public phrase, so no secret key exists. Not for us, not for anyone.</li>
         <li><b>Only a quantum computer could open it.</b> Working out a wallet's secret key from its address is exactly the job a powerful quantum computer is expected to do one day.</li>
         <li><b>So it's an alarm.</b> We put USDC in it as a bounty. If that money ever moves, someone has broken crypto keys, and it's public proof.</li>
-        <li><b>When it rings, Qanary protects holders.</b> Launches and trading pause, and holders use their <Link to="/lifeboat">lifeboat phrase</Link> to prove what's theirs.</li>
+        <li><b>When it rings, Qpad protects holders.</b> Launches and trading pause, and holders use their <Link to="/lifeboat">lifeboat phrase</Link> to prove what's theirs.</li>
       </ol>
 
       <h3>The bounty wallet</h3>
@@ -87,7 +87,7 @@ export default function Bounty() {
         <summary>What the canary can't do</summary>
         <ul className="small" style={{ marginTop: 10, paddingLeft: 18 }}>
           <li>It relies on the first quantum attacker taking the bounty before, or while, attacking anything else. A bigger bounty makes that more likely, not certain.</li>
-          <li>The pause covers trading through Qanary. It can't freeze coins in other apps.</li>
+          <li>The pause covers trading through Qpad. It can't freeze coins in other apps.</li>
           <li>Lifeboat payouts and an on-chain pause switch come in phase 2. Saving your phrase now means your proof is dated before anything happens.</li>
         </ul>
       </details>

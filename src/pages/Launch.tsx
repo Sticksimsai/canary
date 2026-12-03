@@ -5,10 +5,11 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, signAndSend } from '../api';
 import { useCanary } from '../main';
 import { Progress } from './Home';
+import { HowFlow } from '../fx';
 
-// Qanary curve: ~1.111B virtual tokens against ~4,444 virtual USDC; fees ~1.5% come off the buy.
+// Qpad curve: ~1.111B virtual tokens against ~4,444 virtual USDC; fees ~1.5% come off the buy.
 const devTokens = (usdc: number) => { const vA = 1.111e9, vB = 4444, x = usdc * 0.985; return x > 0 ? (vA * x) / (vB + x) : 0; };
-const EXAMPLE = { name: 'Qanary Bird', symbol: 'QBIRD', description: 'the little bird that sings while your coins are safe. no mint key, liquidity locked, paired with USDC.', image: '/qanary-pfp.png' };
+const EXAMPLE = { name: 'Quantum Bird', symbol: 'QBIRD', description: 'the little bird that sings while your coins are safe. no mint key, liquidity locked, paired with USDC.', image: '/qanary-pfp.png' };
 
 export default function Launch() {
   const { state } = useCanary();
@@ -61,12 +62,12 @@ export default function Launch() {
   return (
     <div className="launch-wrap">
       <div className="pump-form">
-        <Link to="/" className="back">[go back]</Link>
-        <h1 className="pump-title">launch a new coin</h1>
+        <Link to="/" className="back">← Back to Explore</Link>
+        <h1 className="pump-title">Launch a <em>new</em> coin</h1>
         {closed && <div className="note sticker">Launches open very soon.</div>}
 
         <label className="pf">name
-          <input value={f.name} maxLength={32} onChange={set('name')} placeholder="Qanary Bird" />
+          <input value={f.name} maxLength={32} onChange={set('name')} placeholder="Quantum Bird" />
         </label>
         <label className="pf">ticker
           <div className="ticker-input"><span>$</span><input value={f.symbol} maxLength={10} placeholder="QBIRD" onChange={(e) => setF({ ...f, symbol: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })} /></div>
@@ -96,8 +97,8 @@ export default function Launch() {
               <input value={f.twitter} onChange={set('twitter')} placeholder="https://x.com/yourcoin" />
             </label>
             <label className="pf"><span className="pf-l">website <em>set for you</em></span>
-              <div className="locked-field"><span className="mono">qanary.fun/coin/&lt;your coin&gt;</span><span className="lock">locked</span></div>
-              <small className="pf-help">Every coin's website points to its own page on Qanary, so links can't be swapped for scam sites.</small>
+              <div className="locked-field"><span className="mono">{location.host}/coin/&lt;your coin&gt;</span><span className="lock">locked</span></div>
+              <small className="pf-help">Every coin's website points to its own page on Qpad, so links can't be swapped for scam sites.</small>
             </label>
           </>
         )}
@@ -128,13 +129,7 @@ export default function Launch() {
 
         <div className="side-label">how it works</div>
         <div className="how-card sticker">
-          <video src="/video/how-loop.mp4" poster="/video/how-loop.jpg" autoPlay muted loop playsInline />
-          <ol className="how-steps">
-            <li><b>Launch</b><span>Your coin starts at a $4K market cap, priced in USDC.</span></li>
-            <li><b>Trade</b><span>People buy and sell on the curve. You earn 0.5% of every trade.</span></li>
-            <li><b>Graduate</b><span>At $40K it moves to Raydium. Liquidity is locked forever.</span></li>
-            <li><b>Watched</b><span>The canary guards every coin. <Link to="/canary">How?</Link></span></li>
-          </ol>
+          <HowFlow vertical />
         </div>
       </aside>
     </div>

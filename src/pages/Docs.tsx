@@ -1,0 +1,150 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useCanary } from '../main';
+import { usd, solscan } from '../api';
+import { VERIFY } from './Bounty';
+
+const PROGRAM = 'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj';
+const PLATFORM = 'nNHqApGKZn8V6csTsMwBPFRu4SrWosqqgySQRufsRef';
+const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+
+const SECTIONS = [
+  ['overview', 'Overview'],
+  ['canary', 'The canary'],
+  ['verify', 'Verify it yourself'],
+  ['keeper', 'How the bounty grows'],
+  ['launch', 'Launching a coin'],
+  ['curve', 'Curve and graduation'],
+  ['fees', 'Fees'],
+  ['lifeboat', 'The lifeboat'],
+  ['limits', 'What it can’t do'],
+  ['addresses', 'Addresses'],
+] as const;
+
+function Addr({ v }: { v?: string | null }) {
+  if (!v) return <span className="muted">…</span>;
+  return <a className="mono text-link" href={solscan(v)} target="_blank" rel="noreferrer">{v}</a>;
+}
+
+export default function Docs() {
+  const { state, keeper } = useCanary();
+  const [keeperAddr, setKeeperAddr] = useState<string>('');
+  const [on, setOn] = useState('overview');
+  useEffect(() => { fetch('/api/keeper').then((r) => r.json()).then((k) => setKeeperAddr(k.address)).catch(() => {}); }, []);
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView(), 50);
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setOn(e.target.id)), { rootMargin: '-20% 0px -70% 0px' });
+    document.querySelectorAll('.docs-body section').forEach((s) => io.observe(s));
+    return () => io.disconnect();
+  }, []);
+  const share = keeper?.share ?? 20, every = keeper?.everyMinutes ?? 15;
+
+  return (
+    <div className="docs">
+      <nav className="docs-nav" aria-label="Docs sections">
+        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} className={on === id ? 'on' : ''}>{label}</a>)}
+      </nav>
+      <article className="docs-body">
+        <section id="overview">
+          <span className="eyebrow">Docs</span>
+          <h1>How <em>Qpad</em> works</h1>
+          <p className="lead">Qpad is a memecoin launchpad on Solana. Every coin is paired with USDC, has a fixed supply, locks its liquidity when it graduates, and is watched by a public quantum alarm called the canary.</p>
+          <p>Coins are created on Raydium LaunchLab under the Qpad platform. Our server builds each transaction and your wallet signs it; Qpad never holds your funds or keys.</p>
+        </section>
+
+        <section id="canary">
+          <h2>The canary</h2>
+          <p>Coal miners carried canaries underground. If the bird stopped singing, the air had turned and everyone got out. Qpad's canary is a wallet holding a USDC bounty that nobody holds the key to.</p>
+          <ol>
+            <li><b>No key exists.</b> The address was made by hashing a public phrase onto the Ed25519 curve. No private key was ever generated, by us or anyone.</li>
+            <li><b>Only a quantum computer could open it.</b> Working out a private key from a public address is what a large quantum computer running Shor's algorithm is expected to do.</li>
+            <li><b>So it's an alarm.</b> Deposits never need the wallet's signature. If any transaction is ever <i>signed</i> by the canary, someone has broken an Ed25519 key, and it's public proof.</li>
+            <li><b>When it rings, Qpad pauses.</b> Launching and trading through Qpad stop so stolen coins can't be swapped into USDC here.</li>
+          </ol>
+          <p>Right now the bounty holds <b>{usd(state?.bountyUsdc, 2)}</b>. See it live on the <Link to="/canary" className="text-link">canary page</Link>.</p>
+        </section>
+
+        <section id="verify">
+          <h2>Verify it yourself</h2>
+          <p>The canary's address comes from hashing <span className="mono">"{state?.tripwireSeed ?? 'CANARY/TRIPWIRE/v1/'}"</span> plus a counter with SHA-512 until the result decodes as a point on the curve. This script reproduces it:</p>
+          <pre className="code">{VERIFY(state?.tripwireSeed ?? 'CANARY/TRIPWIRE/v1/')}</pre>
+          <p>It prints counter {state?.tripwireCounter ?? 0} and the address <span className="mono">{state?.tripwire ?? '…'}</span>. Because the point came from a hash, nobody knows a scalar that produces it.</p>
+        </section>
+
+        <section id="keeper">
+          <h2>How the bounty grows</h2>
+          <p>A small keeper wallet is set as the Qpad platform's fee-claim wallet. Every {every} minutes it:</p>
+          <ol>
+            <li>claims the platform fees collected on LaunchLab, once at least $5 has built up;</li>
+            <li>sends <b>{share}%</b> of them to the canary's bounty;</li>
+            <li>forwards the rest to the Qpad treasury, in the same transaction.</li>
+          </ol>
+          <p>It never holds more than one claim at a time, and it stops moving money if the canary ever trips. So far it has fed <b>{usd(keeper?.fedTotal ?? 0, 2)}</b> into the bounty. Anyone can also add to the bounty from the canary page.</p>
+        </section>
+
+        <section id="launch">
+          <h2>Launching a coin</h2>
+          <ul>
+            <li><b>Name, ticker and image</b> are required and can't be changed after launch.</li>
+            <li><b>Description</b> is optional.</li>
+            <li><b>Dev buy</b> is optional: enter an amount of USDC and your first buy is made as part of the launch, so nobody gets in before you.</li>
+            <li><b>X link</b> is optional and can be added or changed later by the creator, by signing a message from the creator wallet. No transaction or gas is needed.</li>
+            <li><b>Website</b> is set for you: it always points to the coin's own page on Qpad, so it can't be swapped for a scam site.</li>
+          </ul>
+          <p>Coins launched under the Qpad platform from other LaunchLab front ends, such as Proxima, appear on Qpad automatically within a minute, as long as they're paired with USDC.</p>
+        </section>
+
+        <section id="curve">
+          <h2>Curve and graduation</h2>
+          <table className="kv"><tbody>
+            <tr><td>Starting market cap</td><td>$4,000</td></tr>
+            <tr><td>Graduation market cap</td><td>$40,000</td></tr>
+            <tr><td>Sold on the curve</td><td>about 76% of supply</td></tr>
+            <tr><td>USDC raised at graduation</td><td>about $9,600</td></tr>
+            <tr><td>Supply</td><td>1,000,000,000, fixed, no mint key</td></tr>
+            <tr><td>After graduation</td><td>Raydium CPMM pool; 90% of LP burned, 10% locked to the platform</td></tr>
+          </tbody></table>
+        </section>
+
+        <section id="fees">
+          <h2>Fees</h2>
+          <table className="kv"><tbody>
+            <tr><td>Launching</td><td>Free, plus Solana network fees</td></tr>
+            <tr><td>Creator fee</td><td>0.5% of every trade on the curve, in USDC, claimable any time from the coin page</td></tr>
+            <tr><td>Platform fee</td><td>0.75% of every trade on the curve; {share}% of it feeds the canary</td></tr>
+            <tr><td>Raydium fee</td><td>0.25% of every trade</td></tr>
+          </tbody></table>
+        </section>
+
+        <section id="lifeboat">
+          <h2>The lifeboat</h2>
+          <p>The lifeboat lets you register, from your wallet, a hash of a 12-word phrase you keep offline. The phrase is hashed in your browser and never leaves your device; only the hash goes on-chain, in a memo.</p>
+          <p>If keys are ever broken, the dated on-chain record is your proof that the wallet was yours before anything happened. Payouts and recovery based on lifeboat proofs are planned for a later phase.</p>
+          <p className="callout">Never use your wallet's recovery phrase as a lifeboat phrase, and never type a lifeboat phrase into any other site.</p>
+        </section>
+
+        <section id="limits">
+          <h2>What it can’t do</h2>
+          <ul>
+            <li>The canary relies on the first quantum attacker taking the bounty before, or while, attacking anything else. A bigger bounty makes that more likely, not certain.</li>
+            <li>The pause covers trading through Qpad. It can't freeze coins on other apps.</li>
+            <li>Your own wallet still uses ordinary Ed25519 keys. Qpad protects what a launchpad controls: supply, liquidity and the pair.</li>
+          </ul>
+        </section>
+
+        <section id="addresses">
+          <h2>Addresses</h2>
+          <table className="kv"><tbody>
+            <tr><td>Canary (bounty wallet)</td><td><Addr v={state?.tripwire} /></td></tr>
+            <tr><td>Canary USDC account</td><td><Addr v={state?.tripwireAta} /></td></tr>
+            <tr><td>Keeper</td><td><Addr v={keeperAddr} /></td></tr>
+            <tr><td>Qpad platform (LaunchLab)</td><td><Addr v={PLATFORM} /></td></tr>
+            <tr><td>LaunchLab program</td><td><Addr v={PROGRAM} /></td></tr>
+            <tr><td>USDC mint</td><td><Addr v={USDC} /></td></tr>
+          </tbody></table>
+        </section>
+      </article>
+    </div>
+  );
+}
