@@ -50,7 +50,7 @@ export default function CoinPage() {
     <div className="coin-layout">
       <section>
         <div className="coin-head">
-          <img src={coin.image} alt="" />
+          {coin.image ? <img src={coin.image} alt="" /> : <span className="thumb-letter">{(coin.symbol || "?")[0]}</span>}
           <div>
             <h1>{coin.name} <span className="tk">${coin.symbol}</span></h1>
             <div className="small muted">

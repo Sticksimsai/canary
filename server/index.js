@@ -13,6 +13,7 @@ import {
 import { deriveTripwire, TRIPWIRE_SEED } from './tripwire.js';
 import * as LL from './launchlab.js';
 import { loadKeeper, startKeeper } from './keeper.js';
+import { startIndexer } from './indexer.js';
 
 const { USDC_MINT, QUOTE_DECIMALS, BASE_DECIMALS } = LL;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -337,6 +338,9 @@ app.post('/api/admin/keeper/point/build', wrap(async (req, res) => {
   if (!p?.exists) throw httpErr(404, 'No platform yet');
   res.json({ txs: [b64(await LL.buildSetClaimWallet(connection, { admin, platformId: p.id, wallet: KEEPER.publicKey }))] });
 }));
+
+// ---------- indexer: coins launched under the Qanary platform from anywhere (Proxima, Raydium...) ----------
+startIndexer({ connection, db, save, getPlatformId: async () => { const p = await platform().catch(() => null); return p?.exists ? p.id : null; } });
 
 // ---------- frontend ----------
 const dist = path.join(__dirname, '..', 'dist');

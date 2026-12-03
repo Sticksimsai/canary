@@ -123,7 +123,7 @@ export default function Home() {
         {shown.map((c, i) => (
           <Reveal key={c.mint} delay={Math.min(i, 8) * 40}>
             <Link to={`/coin/${c.mint}`} className="coin-row">
-              <div className="coin-thumb"><img src={c.image} alt="" loading="lazy" /></div>
+              <div className="coin-thumb">{c.image ? <img src={c.image} alt="" loading="lazy" /> : <span className="thumb-letter">{(c.symbol || "?")[0]}</span>}</div>
               <div className="coin-info">
                 <div className="by">created by <span className="mono">{c.creator.slice(0, 4)}…{c.creator.slice(-4)}</span> · {ago(c.createdAt)}</div>
                 <div className="mcap">market cap: {usd(c.marketCap)}{c.migrated && <span className="grad-tag">graduated</span>}</div>
