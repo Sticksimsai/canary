@@ -62,9 +62,13 @@ export default function Admin() {
             <div className="sticker" style={{ padding: 14 }}>
               <p style={{ margin: 0 }}>Live: <a className="mono" href={solscan(p.id)} target="_blank" rel="noreferrer">{p.id}</a></p>
               <p className="small muted" style={{ margin: '6px 0 0' }}>Platform fee {pct(p.feeRate)} · creator fee {pct(p.creatorFeeRate)} · Raydium fee {pct(info.usdcConfig?.tradeFeeRate)}</p>
+              {p.name === 'Qpad' ? (
+                <p className="small muted" style={{ margin: '10px 0 0' }}>On-chain name: Qpad · fees are claimed by the keeper wallet.</p>
+              ) : (<>
               <p className="small muted" style={{ margin: '10px 0 0' }}>The platform was created under the old name. This sets its on-chain name to Qpad, its website to this domain and its image to the new logo. Three small transactions; the platform ID and fees stay the same.</p>
               <button className="btn" style={{ marginTop: 10 }} disabled={busy}
                 onClick={() => run('/api/admin/platform/rebrand/build', {}, 'rebrand', 'Platform renamed to Qpad on-chain.')}>Rename platform to Qpad</button>
+              </>)}
             </div>
           ) : (
             <>

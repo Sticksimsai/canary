@@ -346,7 +346,7 @@ app.get('/api/admin/info', wrap(async (_req, res) => {
   let cpmm = [];
   try { cpmm = await LL.cpmmConfigs(); } catch (e) { console.warn('cpmm configs', e.message); }
   res.json({
-    platform: p ? { id: p.id, exists: p.exists, feeRate: p.feeRate, creatorFeeRate: p.creatorFeeRate, unclaimedUsdc: p.unclaimedUsdc, claimWallet: p.claimWallet || null } : null,
+    platform: p ? { id: p.id, exists: p.exists, name: p.name || null, feeRate: p.feeRate, creatorFeeRate: p.creatorFeeRate, unclaimedUsdc: p.unclaimedUsdc, claimWallet: p.claimWallet || null } : null,
     keeper: { ...keeper.status(), sol: (await connection.getBalance(KEEPER.publicKey).catch(() => 0)) / 1e9 },
     usdcConfig: cfg ? { id: cfg.id.toBase58(), index: cfg.index, tradeFeeRate: Number(cfg.info.tradeFeeRate.toString()), minFundRaisingUsdc: Number(cfg.info.minFundRaisingB.toString()) / 1e6 } : null,
     cpmm, fees: LL.FEES, lp: LL.LP_SCALE, raiseUsdc: LL.RAISE_USDC,
