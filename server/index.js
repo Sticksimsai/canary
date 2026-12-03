@@ -193,16 +193,33 @@ app.get('/api/coins/:mint', wrap(async (req, res) => {
 
 // chart, trades and holders for the coin page
 const actCache = new Map();
+// Trade history kept on disk per coin, topped up from the chain. Charts are drawn from this
+// whenever Raydium's history service has nothing for a pool.
+db.trades ??= {};
+async function chainTrades(coin, pool) {
+  const st = (db.trades[coin.mint] ??= { list: [], newest: null });
+  try {
+    const r = await LL.rpcTrades(connection, coin.pool, coin.mint, { until: st.newest || undefined, vaultA: pool?.vaultA });
+    if (r.trades.length) {
+      const seen = new Set(st.list.map((t) => t.sig));
+      st.list = [...r.trades.filter((t) => !seen.has(t.sig)), ...st.list].sort((a, b) => b.t - a.t).slice(0, 2000);
+    }
+    // only move the bookmark when every new transaction was read, so a failed fetch is retried next time
+    if (r.complete && r.newest && r.newest !== st.newest) st.newest = r.newest;
+    if (r.trades.length || r.newest) save();
+  } catch (e) { console.error('trade history', coin.mint, e.message); }
+  return st.list;
+}
 app.get('/api/coins/:mint/activity', wrap(async (req, res) => {
   const coin = db.coins[req.params.mint];
   if (!coin?.live) throw httpErr(404, 'Coin not found');
   const hit = actCache.get(coin.mint);
   if (hit && Date.now() - hit.at < 12_000) return res.json(hit.v);
   const [api, candles, pool] = await Promise.all([LL.apiTrades(coin.pool), LL.apiCandles(coin.pool), LL.readPool(connection, coin.pool).catch(() => null)]);
-  const trades = api && api.length ? api : await LL.rpcTrades(connection, coin.pool, coin.mint).catch(() => []);
+  const trades = api && api.length ? api : await chainTrades(coin, pool);
   let holders = [];
   if (pool) holders = await LL.topHolders(connection, coin.mint, pool.supply, [pool.vaultA]).catch(() => []);
-  const v = { trades: trades.slice(0, 200), candles: candles || [], holders, source: api && api.length ? 'raydium' : 'rpc' };
+  const v = { trades: trades.slice(0, 500), candles: candles || [], holders, source: api && api.length ? 'raydium' : 'rpc' };
   actCache.set(coin.mint, { at: Date.now(), v });
   res.json(v);
 }));

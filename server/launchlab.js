@@ -205,22 +205,41 @@ export async function apiCandles(poolId, interval = '1m') {
     return rows.map((r) => ({ t: r.t * (r.t < 1e12 ? 1000 : 1), o: Number(r.o ?? r.c), h: Number(r.h ?? r.c), l: Number(r.l ?? r.c), c: Number(r.c) }));
   } catch { return null; }
 }
-// RPC fallback: read recent pool transactions and turn them into buys and sells
-export async function rpcTrades(connection, poolId, mint, limit = 30) {
-  const sigs = (await connection.getSignaturesForAddress(new PublicKey(poolId), { limit })).filter((s) => !s.err);
-  if (!sigs.length) return [];
-  const txs = await connection.getParsedTransactions(sigs.map((s) => s.signature), { maxSupportedTransactionVersion: 0 });
+// Trades read straight from the chain: every transaction that touched the pool, turned into a buy or a sell.
+// `until` is the newest signature already stored, so each call only fetches what is new.
+// Transactions are fetched one at a time (a few in parallel): batch requests are refused by some RPC plans.
+export async function rpcTrades(connection, poolId, mint, { until, limit = 200, vaultA } = {}) {
+  const sigs = await connection.getSignaturesForAddress(new PublicKey(poolId), { limit, ...(until ? { until } : {}) });
+  const ok = sigs.filter((s) => !s.err);
   const usdc = USDC_MINT.toBase58(), out = [];
-  txs.forEach((tx, i) => {
-    if (!tx?.meta) return;
-    const owner = tx.transaction.message.accountKeys[0].pubkey.toBase58();
-    const bal = (list, m) => Number(list?.find((b) => b.mint === m && b.owner === owner)?.uiTokenAmount.uiAmount || 0);
-    const dTok = bal(tx.meta.postTokenBalances, mint) - bal(tx.meta.preTokenBalances, mint);
-    const dUsd = bal(tx.meta.postTokenBalances, usdc) - bal(tx.meta.preTokenBalances, usdc);
-    if (!dTok) return;
-    out.push({ t: (tx.blockTime || sigs[i].blockTime || 0) * 1000, side: dTok > 0 ? 'buy' : 'sell', usdc: Math.abs(dUsd), tokens: Math.abs(dTok), owner, sig: sigs[i].signature });
-  });
-  return out.sort((a, b) => b.t - a.t);
+  let complete = true;
+  for (let i = 0; i < ok.length; i += 5) {
+    const txs = await Promise.all(ok.slice(i, i + 5).map((s) =>
+      connection.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' }).catch(() => null)));
+    txs.forEach((tx, k) => {
+      const sig = ok[i + k];
+      if (!tx?.meta) { complete = false; return; }
+      const keys = tx.transaction.message.accountKeys.map((a) => (a.pubkey || a).toBase58());
+      const owner = keys[0];
+      const pre = tx.meta.preTokenBalances || [], post = tx.meta.postTokenBalances || [];
+      const amt = (b) => Number(b?.uiTokenAmount?.uiAmountString ?? b?.uiTokenAmount?.uiAmount ?? 0);
+      const byOwner = (list, m) => amt(list.find((b) => b.mint === m && b.owner === owner));
+      let dTok = byOwner(post, mint) - byOwner(pre, mint);
+      let dUsd = byOwner(post, usdc) - byOwner(pre, usdc);
+      // Fallback: the trader's own balance did not move (a relayer paid the fee), so read the pool's vault instead.
+      const vIdx = vaultA ? keys.indexOf(vaultA) : -1;
+      const vPre = pre.find((b) => b.accountIndex === vIdx), vPost = post.find((b) => b.accountIndex === vIdx);
+      if (!dTok && vPre && vPost) dTok = -(amt(vPost) - amt(vPre));
+      if (!dTok) return;
+      if (!dUsd) {
+        // largest USDC movement in the transaction that is not the trader's: the pool's side of the trade
+        const idx = new Set([...pre, ...post].filter((b) => b.mint === usdc).map((b) => b.accountIndex));
+        for (const j of idx) { const d = amt(post.find((b) => b.accountIndex === j && b.mint === usdc)) - amt(pre.find((b) => b.accountIndex === j && b.mint === usdc)); if (Math.abs(d) > Math.abs(dUsd)) dUsd = d; }
+      }
+      out.push({ t: (tx.blockTime || sig.blockTime || 0) * 1000, side: dTok > 0 ? 'buy' : 'sell', usdc: Math.abs(dUsd), tokens: Math.abs(dTok), owner, sig: sig.signature });
+    });
+  }
+  return { trades: out.sort((x, y) => y.t - x.t), newest: sigs[0]?.signature || null, complete };
 }
 export async function topHolders(connection, mint, supply, exclude = []) {
   const r = await connection.getTokenLargestAccounts(new PublicKey(mint));
