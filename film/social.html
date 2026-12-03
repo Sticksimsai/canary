@@ -676,6 +676,32 @@ window.renderToken = async () => {
   rc.rectangle(W / 2 - tw / 2 - 34, H * .72, tw + 68, W * .135, o({ fill: INK, fillStyle: 'solid', strokeWidth: 4, roughness: 1.2 }));
   ctx.fillStyle = '#ffcd2e'; ctx.fillText('$QBIRD', W / 2, H * .72 + W * .1);
 };
+
+window.renderQuantum = async () => {
+  const img = new Image(); img.src = 'bird-cut.png'; await img.decode();
+  const g = ctx.createRadialGradient(W / 2, H * .45, 30, W / 2, H / 2, W * .75);
+  g.addColorStop(0, '#1d4fb8'); g.addColorStop(.55, '#0b2463'); g.addColorStop(1, '#050d2b'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // faint lattice of qubits
+  for (let x = 40; x < W; x += 60) for (let y = 40; y < H; y += 60) { ctx.fillStyle = `rgba(120,200,255,${.08 + srnd(x * 7 + y) * .12})`; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fill(); }
+  // glowing orbits with electrons
+  const orbit = (rot, rx, ry, e) => {
+    ctx.save(); ctx.translate(W / 2, H * .5); ctx.rotate(rot);
+    ctx.shadowColor = '#5fd4ff'; ctx.shadowBlur = 28; ctx.strokeStyle = 'rgba(140,225,255,.85)'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 40; ctx.fillStyle = '#e6fbff'; ctx.beginPath(); ctx.arc(Math.cos(e) * rx, Math.sin(e) * ry, 14, 0, 7); ctx.fill();
+    ctx.restore();
+  };
+  orbit(-.5, W * .45, H * .16, .6); orbit(.55, W * .45, H * .16, 3.6); orbit(Math.PI / 2, W * .45, H * .13, 5.2);
+  // soft halo behind the bird
+  const h = ctx.createRadialGradient(W / 2, H * .5, 40, W / 2, H * .5, W * .36); h.addColorStop(0, 'rgba(120,210,255,.45)'); h.addColorStop(1, 'rgba(120,210,255,0)');
+  ctx.fillStyle = h; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(img, W * .11, H * .1, W * .78, H * .78);
+  // glowing notes
+  ctx.save(); ctx.shadowColor = '#5fd4ff'; ctx.shadowBlur = 20; ctx.fillStyle = '#c9f3ff'; ctx.font = `700 ${W * .07}px Caveat`;
+  ctx.fillText('♪', W * .72, H * .24); ctx.fillText('♫', W * .79, H * .17); ctx.restore();
+  // sparkles
+  for (let i = 0; i < 26; i++) { const x = srnd(i + 3) * W, y = srnd(i + 9) * H, r = 1.5 + srnd(i + 5) * 3; ctx.save(); ctx.shadowColor = '#9fe6ff'; ctx.shadowBlur = 12; ctx.fillStyle = 'rgba(220,248,255,.9)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore(); }
+};
 window.render = (frame) => {
   const t = frame / FPS;
   SEED = Math.floor(frame / 3) + 1;
