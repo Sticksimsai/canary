@@ -13,7 +13,8 @@ export const TOTAL_SUPPLY = 1_000_000_000;
 // Canary launch template:
 // - USDC quote, 1B supply, $4K starting market cap, graduates at $40K into a Meteora DAMM v2 pool
 // - token authorities immutable: no mint key, no update key, nothing to crack
-// - 1% trading fee, split 50/50 creator / platform (Meteora takes its protocol share first)
+// - 1% trading fee on the curve, split 50/50 creator / platform (Meteora takes 20% of it first)
+// - graduates into a Meteora DAMM v2 pool with a fixed 1% fee (FixedBps100)
 // - 100% of graduated LP permanently locked: no LP key to crack or rug with
 export function canaryCurve() {
   return buildCurveWithMarketCap({
@@ -40,11 +41,6 @@ export function canaryCurve() {
       migrationOption: MigrationOption.MET_DAMM_V2,
       migrationFeeOption: MigrationFeeOption.FixedBps100,
       migrationFee: { feePercentage: 0, creatorFeePercentage: 0 },
-      migratedPoolFee: {
-        collectFeeMode: MigratedCollectFeeMode.QuoteToken,
-        dynamicFee: DammV2DynamicFeeMode.Disabled,
-        poolFeeBps: 100,
-      },
     },
     liquidityDistribution: {
       partnerLiquidityPercentage: 0,
