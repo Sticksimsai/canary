@@ -508,6 +508,82 @@ window.renderV = (frame) => {
   if (i > 0 && t < a + .35) wipe((t - a) / .35, -1);
   if (name === 'end' && t > b - .4) { ctx.fillStyle = `rgba(246,240,225,${clamp((t - (b - .4)) / .4)})`; ctx.fillRect(0, 0, W, H); }
 };
+
+// ── fear vs facts (1920×1080) ──
+window.FSCENES = [['headlines', 0, 4.5], ['panic', 4.5, 9], ['calm', 9, 13.2], ['end', 13.2, 17]];
+function paperCard(cx, cy, rot, head1, head2, t, shake = 0) {
+  ctx.save(); ctx.translate(cx + Math.sin(t * 35 + cx) * shake * 5, cy + Math.cos(t * 31 + cy) * shake * 4); ctx.rotate(rot);
+  rc.rectangle(-300, -190, 600, 380, o({ fill: '#fbf7ec', fillStyle: 'solid', strokeWidth: 2.6, roughness: 1.3 }));
+  ctx.font = '700 30px Caveat'; ctx.fillStyle = '#6b5a40'; ctx.textAlign = 'center'; ctx.fillText('the daily chain', 0, -145);
+  rc.line(-270, -130, 270, -130, o({ strokeWidth: 2 }));
+  ctx.font = '800 50px Bricolage'; ctx.fillStyle = INK; ctx.fillText(head1, 0, -60); if (head2) ctx.fillText(head2, 0, -4);
+  for (let i = 0; i < 4; i++) rc.line(-260, 50 + i * 30, 260 - (i === 3 ? 180 : 0), 50 + i * 30, o({ stroke: '#b9ab8c', strokeWidth: 2, roughness: 2 }));
+  ctx.restore();
+}
+function topCaption(str, t, t0) {
+  const p = clamp((t - t0) / .3); if (p <= 0) return;
+  ctx.save(); ctx.globalAlpha = p; ctx.font = '700 64px Caveat';
+  const w = ctx.measureText(str).width + 90;
+  rc.rectangle(W / 2 - w / 2, H - 150, w, 100, o({ fill: '#fffaf0', fillStyle: 'solid', strokeWidth: 2.6, roughness: 1.1 }));
+  ctx.restore();
+  handText(str, W / 2, H - 82, 64, t, t0 + .1, Math.max(.7, str.length * .03));
+}
+const HEADS = [[560, 330, -.08, 'QUANTUM BREAKS', 'CRYPTO?', .2], [1360, 300, .07, 'IS SOLANA', 'NEXT?', 1.0], [960, 520, -.03, 'SELL BEFORE', 'IT’S TOO LATE', 1.8]];
+function fScene(name, t, lt) {
+  bg();
+  if (name === 'headlines') {
+    HEADS.forEach(([x, y, r, a, b, t0]) => { const p = clamp((lt - t0) / .35); if (p > 0) { ctx.save(); ctx.globalAlpha = p; const sc = 1.6 - .6 * outBack(p); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y); paperCard(x, y, r, a, b, t, lt > 2.6 ? .6 : 0); ctx.restore(); } });
+    topCaption('the fear arrives first.', t, 2.7);
+  }
+  if (name === 'panic') {
+    // a red chart plunging
+    const x0 = 160, x1 = 1760, y0 = 180, y1 = 760, n = 60, p = clamp(lt / 2.6);
+    rc.line(x0, y1, x1, y1, o({ strokeWidth: 3 })); rc.line(x0, y0 - 40, x0, y1, o({ strokeWidth: 3 }));
+    const pts = []; for (let i = 0; i <= n * p; i++) { const k = i / n; const drop = k < .25 ? 0 : Math.pow((k - .25) / .75, 1.4); pts.push([x0 + k * (x1 - x0), y0 + 60 + drop * 520 + Math.sin(i * 2.3) * 22 * (1 - drop * .3)]); }
+    if (pts.length > 1) rc.linearPath(pts, o({ stroke: RED, strokeWidth: 7, roughness: 1.2 }));
+    if (pts.length > 1) { const [ex, ey] = pts[pts.length - 1]; rc.circle(ex, ey, 22, o({ fill: RED, fillStyle: 'solid' })); }
+    [[420, 600], [760, 625], [1100, 650]].forEach(([x, y], i) => { if (lt > 1.4 + i * .3) { wallet(x, y, t, 1, i); handText('sell!', x, y - 70, 54, t, 1.5 + i * .3, .3, { color: RED }); } });
+    topCaption('one headline, and markets panic.', t, 2.4);
+  }
+  if (name === 'calm') {
+    // headlines blow away, the canary is still singing
+    const off = vEase(clamp(lt / .9)) * 1400;
+    HEADS.forEach(([x, y, r, a, b], i) => { if (off < 1300) paperCard(x - off - i * 120, y - off * .15, r - off * .0006, a, b, t); });
+    const p = clamp((lt - .6) / .6);
+    if (p > 0) {
+      ctx.save(); ctx.globalAlpha = p;
+      cage(760, 150, 1.9, t, .03, 'sing'); notes(920, 330, t, 1.7);
+      card(1090, 320, 600, 300);
+      ctx.font = '800 50px Bricolage'; ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.fillText('bounty: untouched', 1130, 410);
+      rc.rectangle(1130, 450, 290, 70, o({ fill: '#d9f2df', fillStyle: 'solid', strokeWidth: 2.6 }));
+      ctx.fillStyle = GREEN; ctx.beginPath(); ctx.arc(1162, 485, 10, 0, 7); ctx.fill();
+      ctx.font = '800 34px Bricolage'; ctx.fillStyle = INK; ctx.fillText('all clear', 1185, 497);
+      hand('nobody has broken the keys', 1130, 580, 38, { align: 'left', weight: 400, color: '#5b4a30' });
+      ctx.restore();
+    }
+    topCaption('the canary only moves if quantum is real.', t, 1.6);
+  }
+  if (name === 'end') {
+    cage(1500, 170, 1.9, t, .03, 'sing'); notes(1650, 360, t, 1.6);
+    const p = outBack(clamp(lt / .5));
+    ctx.save(); ctx.translate(160, 0); ctx.globalAlpha = clamp(lt / .3);
+    ctx.font = '800 110px Bricolage'; ctx.textAlign = 'left'; ctx.fillStyle = INK;
+    ctx.fillText('check the canary,', 0, 420 + (1 - p) * 40);
+    ctx.fillText('not the headlines.', 0, 550 + (1 - p) * 40);
+    ctx.restore();
+    if (lt > .7) rc.curve([[165, 585], [520, 600], [960, 578]], o({ stroke: RED, strokeWidth: 6 }));
+    handText('qanary.fun', 165, 760, 90, t, 1.1, .6, { align: 'left', color: '#8a5a12' });
+  }
+}
+window.renderF = (frame) => {
+  const t = frame / FPS; SEED = Math.floor(frame / 3) + 1;
+  const sc = window.FSCENES.find(([, a, b]) => t >= a && t < b) || window.FSCENES[window.FSCENES.length - 1];
+  const [name, a, b] = sc; fScene(name, t, t - a);
+  const i = window.FSCENES.indexOf(sc);
+  if (i < window.FSCENES.length - 1 && name !== 'panic' && t > b - .35) wipe((t - (b - .35)) / .35, 1);
+  if (i > 0 && name !== 'calm' && t < a + .35) wipe((t - a) / .35, -1);
+  if (name === 'end' && t > b - .4) { ctx.fillStyle = `rgba(246,240,225,${clamp((t - (b - .4)) / .4)})`; ctx.fillRect(0, 0, W, H); }
+};
 window.render = (frame) => {
   const t = frame / FPS;
   SEED = Math.floor(frame / 3) + 1;
