@@ -26,9 +26,10 @@ export default function Launch() {
     setPreview(URL.createObjectURL(file)); setErr(''); setBusy('uploading image…');
     try {
       const fd = new FormData(); fd.append('image', file);
-      const r = await fetch('/api/upload', { method: 'POST', body: fd });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
+      let r = await fetch('/api/upload', { method: 'POST', body: fd });
+      if (r.status >= 502) { await new Promise((ok) => setTimeout(ok, 2500)); r = await fetch('/api/upload', { method: 'POST', body: fd }); }
+      const d = await r.json().catch(() => ({ error: 'The server is restarting. Try the image again in a few seconds.' }));
+      if (!r.ok || !d.url) throw new Error(d.error || 'Upload failed, try again.');
       setImage(d.url);
     } catch (e: any) { setErr(e.message); setPreview(''); } finally { setBusy(''); }
   }

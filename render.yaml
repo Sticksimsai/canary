@@ -10,6 +10,10 @@ services:
     domains:
       - qanary.fun
     autoDeploy: true
+    buildFilter:
+      ignoredPaths:
+        - film/**
+        - '**/*.md'
     disk:
       name: canary-data
       mountPath: /var/data
