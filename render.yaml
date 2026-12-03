@@ -9,6 +9,8 @@ services:
     healthCheckPath: /healthz
     domains:
       - qanary.fun
+      - qpad.now
+      - www.qpad.now
     autoDeploy: true
     buildFilter:
       ignoredPaths:
