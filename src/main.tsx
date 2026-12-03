@@ -1,8 +1,8 @@
 import { Buffer } from 'buffer';
 (window as any).Buffer ??= Buffer;
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route, NavLink, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
 import '@solana/wallet-adapter-react-ui/styles.css';
 import './styles.css';
@@ -52,13 +52,36 @@ function Shell() {
     api<Keeper>('/api/keeper').then(setKeeper).catch(() => {});
   };
   useEffect(() => { refresh(); const t = setInterval(refresh, 15_000); return () => clearInterval(t); }, []);
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
+  const navigate = useNavigate();
+  const cleaned = useRef(false);
+  // Section links scroll to their section and leave a clean address: no "#" stays in the URL.
   useEffect(() => {
-    if (!hash) { window.scrollTo(0, 0); return; }
-    // in-page links like /#how: wait for the page to render, then scroll under the fixed nav
-    const t = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+    if (!hash) {
+      if (cleaned.current) { cleaned.current = false; return; } // we just removed the "#": keep the scroll position
+      window.scrollTo(0, 0); return;
+    }
+    const id = decodeURIComponent(hash.slice(1));
+    const t = window.setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      cleaned.current = true;
+      navigate(pathname + search, { replace: true });
+    }, 120);
     return () => window.clearTimeout(t);
   }, [pathname, hash]);
+  // Same-page links (href="#section"): scroll there without touching the address at all.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement).closest?.('a[href^="#"]') as HTMLAnchorElement | null;
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const el = document.getElementById(decodeURIComponent(a.getAttribute('href')!.slice(1)));
+      if (!el) return;
+      e.preventDefault();
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
   const tripped = state?.tripped;
   const fullBleed = pathname === '/';
   return (

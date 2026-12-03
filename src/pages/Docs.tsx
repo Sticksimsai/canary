@@ -40,8 +40,6 @@ export default function Docs() {
   const [on, setOn] = useState('overview');
   useEffect(() => { fetch('/api/keeper').then((r) => r.json()).then((k) => setKeeperAddr(k.address)).catch(() => {}); }, []);
   useEffect(() => {
-    const id = location.hash.slice(1);
-    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView(), 50);
     const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setOn(e.target.id)), { rootMargin: '-20% 0px -70% 0px' });
     document.querySelectorAll('.docs-body section').forEach((s) => io.observe(s));
     return () => io.disconnect();
