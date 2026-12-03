@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { compact, ago, short } from '../api';
 import { useCanary } from '../main';
-import { CountUp, Reveal, Film, Still, HowFlow } from '../fx';
+import { CountUp, Reveal, Film, HowFlow, HowVideo } from '../fx';
 
 export function Progress({ value, big = false }: { value: number; big?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -48,7 +48,7 @@ export default function Home() {
           <div className="hero-actions">
             <Link to="/launch" className="btn primary">Launch a coin</Link>
             <a href="#markets" className="text-link">See what’s trading</a>
-            <Link to="/docs" className="text-link">How Qpad works</Link>
+            <a href="#how" className="text-link">Watch how it works</a>
             <p className="side">Quantum fear can move markets long before quantum ever arrives. The Qubit gives everyone something to check instead of a headline.</p>
           </div>
         </div>
@@ -110,8 +110,9 @@ export default function Home() {
           </table>
         )}
 
-        <div className="section-head"><div><h2>How a coin <em>lives</em> on Qpad</h2><p>Four stages, the same for every coin.</p></div></div>
-        <Reveal><div className="lives"><Still name="launch" /><HowFlow /></div></Reveal>
+        <div id="how" className="section-head"><div><h2>How <em>Qpad</em> works</h2><p>26 seconds. Five things every coin gets.</p></div></div>
+        <Reveal><HowVideo /></Reveal>
+        <div style={{ marginTop: 34 }}><Reveal><HowFlow /></Reveal></div>
 
         <div className="section-head"><div><h2>Every coin, by default</h2><p>No settings to get wrong.</p></div></div>
         <div className="trio">

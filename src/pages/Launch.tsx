@@ -5,11 +5,10 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, signAndSend } from '../api';
 import { useCanary } from '../main';
 import { Progress } from './Home';
-import { HowFlow } from '../fx';
+import { HowFlow, Still } from '../fx';
 
 // Qpad curve: ~1.111B virtual tokens against ~4,444 virtual USDC; fees ~1.5% come off the buy.
 const devTokens = (usdc: number) => { const vA = 1.111e9, vB = 4444, x = usdc * 0.985; return x > 0 ? (vA * x) / (vB + x) : 0; };
-const EXAMPLE = { name: 'Quantum Bird', symbol: 'QBIRD', description: 'the little bird that sings while your coins are safe. no mint key, liquidity locked, paired with USDC.', image: '/qanary-pfp.png' };
 
 export default function Launch() {
   const { state } = useCanary();
@@ -52,12 +51,7 @@ export default function Launch() {
   const closed = state && !state.configKey;
   const ready = !!image && !!f.name && !!f.symbol;
   const typed = !!(f.name || f.symbol || preview);
-  const show = {
-    name: f.name || (typed ? 'your coin' : EXAMPLE.name),
-    symbol: f.symbol || (typed ? 'TICKER' : EXAMPLE.symbol),
-    description: f.description || (typed ? '' : EXAMPLE.description),
-    image: preview || (typed ? '' : EXAMPLE.image),
-  };
+  const show = { name: f.name || 'your coin', symbol: f.symbol || 'TICKER', description: f.description, image: preview };
 
   return (
     <div className="launch-wrap">
@@ -67,10 +61,10 @@ export default function Launch() {
         {closed && <div className="note sticker">Launches open very soon.</div>}
 
         <label className="pf">name
-          <input value={f.name} maxLength={32} onChange={set('name')} placeholder="Quantum Bird" />
+          <input value={f.name} maxLength={32} onChange={set('name')} placeholder="Post Quantum Coin" />
         </label>
         <label className="pf">ticker
-          <div className="ticker-input"><span>$</span><input value={f.symbol} maxLength={10} placeholder="QBIRD" onChange={(e) => setF({ ...f, symbol: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })} /></div>
+          <div className="ticker-input"><span>$</span><input value={f.symbol} maxLength={10} placeholder="PQC" onChange={(e) => setF({ ...f, symbol: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })} /></div>
         </label>
         <label className="pf"><span className="pf-l">description <em>optional</em></span>
           <textarea value={f.description} maxLength={500} rows={3} onChange={set('description')} placeholder="what's the story?" />
@@ -112,20 +106,29 @@ export default function Launch() {
       </div>
 
       <aside className="launch-side">
-        <div className="side-label">{typed ? 'live preview' : 'example'}</div>
-        <div className="preview-card sticker">
-          <div className="pc-top">
-            <div className="pc-img">{show.image ? <img src={show.image} alt="" /> : <span>image</span>}</div>
-            <div className="pc-info">
-              <div className="by">created by you · just now</div>
-              <div className="mcap">market cap: $4,000</div>
-              <div className="nm"><b>{show.name}</b> <span className="mono">(${show.symbol})</span></div>
-              {show.description && <p className="desc">{show.description}</p>}
-            </div>
+        {!typed ? (
+          <div className="launch-art">
+            <Still name="coin" />
+            <div className="cap"><b>Struck once, never again</b><span>Fixed supply, paired with USDC, liquidity locked at graduation, watched by the Qubit.</span></div>
           </div>
-          <Progress value={0.03} />
-          <div className="pc-tags"><span>USDC pair</span><span>no mint key</span><span>LP locked</span><span>Qubit-watched</span></div>
-        </div>
+        ) : (
+          <>
+            <div className="side-label">live preview</div>
+            <div className="preview-card sticker">
+              <div className="pc-top">
+                <div className="pc-img">{show.image ? <img src={show.image} alt="" /> : <span>image</span>}</div>
+                <div className="pc-info">
+                  <div className="by">created by you · just now</div>
+                  <div className="mcap">market cap: $4,000</div>
+                  <div className="nm"><b>{show.name}</b> <span className="mono">(${show.symbol})</span></div>
+                  {show.description && <p className="desc">{show.description}</p>}
+                </div>
+              </div>
+              <Progress value={0.03} />
+              <div className="pc-tags"><span>USDC pair</span><span>no mint key</span><span>LP locked</span><span>Qubit-watched</span></div>
+            </div>
+          </>
+        )}
 
         <div className="side-label">how it works</div>
         <div className="how-card sticker">

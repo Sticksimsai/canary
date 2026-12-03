@@ -17,7 +17,7 @@ import Lifeboat from './pages/Lifeboat';
 import Admin from './pages/Admin';
 import Docs from './pages/Docs';
 
-export const X_URL = 'https://x.com/QanaryFun';
+export const X_URL = 'https://x.com/launchonqpad';
 
 type Keeper = { share: number; fedTotal: number; everyMinutes: number };
 const StateCtx = createContext<{ state: State | null; coins: Coin[] | null; keeper: Keeper | null; refresh: () => void }>({ state: null, coins: null, keeper: null, refresh: () => {} });
@@ -105,7 +105,7 @@ function Shell() {
           </div>
           <div><h4>Product</h4><Link to="/">Explore</Link><Link to="/launch">Launch a coin</Link><Link to="/qubit">The Qubit</Link><Link to="/entangle">Entangle</Link></div>
           <div><h4>Learn</h4><Link to="/docs">Docs</Link><Link to="/docs#fees">Fees</Link><Link to="/docs#verify">Verify the Qubit</Link><Link to="/docs#addresses">Addresses</Link></div>
-          <div><h4>Social</h4><a href={X_URL} target="_blank" rel="noreferrer">X</a><a href="https://github.com/Sticksimsai/canary" target="_blank" rel="noreferrer">GitHub</a></div>
+          <div><h4>Social</h4><a href={X_URL} target="_blank" rel="noreferrer">X · @launchonqpad</a></div>
         </div>
         <div className="foot-base"><span>Qpad · built on Raydium LaunchLab · Solana</span><span>Not financial advice. Memecoins can go to zero.</span></div>
       </footer>

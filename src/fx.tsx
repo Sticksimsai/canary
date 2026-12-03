@@ -5,17 +5,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 export const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/* ── logo: a Bloch sphere drawn as a Q. The gold dot is the qubit's state, its vector runs on as the Q's tail ── */
-export function Mark({ size = 24 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden className="mark" fill="none" stroke="currentColor" strokeLinecap="round">
-      <circle cx="15" cy="15" r="11" strokeWidth="2" />
-      <ellipse cx="15" cy="15" rx="11" ry="4.2" strokeWidth="1" opacity=".55" />
-      <ellipse className="mark-spin" cx="15" cy="15" rx="4.2" ry="11" strokeWidth="1" opacity=".55" />
-      <path d="M15 15 L29 29" strokeWidth="2.4" />
-      <circle className="mark-dot" cx="15" cy="15" r="2.7" stroke="none" />
-    </svg>
-  );
+/* ── logo ── */
+export function Mark({ size = 30 }: { size?: number }) {
+  return <img className="mark" src="/qpad-logo-96.png" width={size} height={size} alt="" />;
 }
 
 /* ── background film: a generated loop over its still frame ── */
@@ -23,6 +15,25 @@ export function Film({ name, className = '' }: { name: string; className?: strin
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (reducedMotion()) ref.current?.pause(); }, []);
   return <video ref={ref} className={`film ${className}`} src={`/art/${name}.mp4`} poster={`/art/${name}.jpg`} autoPlay muted loop playsInline preload="metadata" aria-hidden />;
+}
+
+/* the how-it-works film: plays muted when in view, with a button to restart it with sound */
+export function HowVideo() {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+  useEffect(() => {
+    const v = ref.current; if (!v) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.35 });
+    io.observe(v); return () => io.disconnect();
+  }, []);
+  const soundOn = () => { const v = ref.current; if (!v) return; v.muted = false; v.currentTime = 0; v.play().catch(() => {}); setMuted(false); };
+  return (
+    <div className="how-video">
+      <video ref={ref} src="/art/how.mp4" poster="/art/how.jpg" muted loop playsInline preload="metadata" controls={!muted}
+        onVolumeChange={(e) => setMuted((e.target as HTMLVideoElement).muted)} />
+      {muted && <button className="btn sound-btn" onClick={soundOn}>Play with sound</button>}
+    </div>
+  );
 }
 
 /* a still painting with a very slow drift, for places without a film loop */
