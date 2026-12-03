@@ -49,7 +49,10 @@ pre.code { background: #060606; border: 1px solid var(--line); padding: 14px; ov
   background: rgba(10,10,10,.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; font: 500 22px/1 var(--sans); letter-spacing: -.03em; }
 .brand .mark { color: var(--ink); }
-.mark-dot { fill: var(--yellow); transform-origin: 15px 14.5px; animation: orbit 9s linear infinite; }
+.mark-dot { fill: var(--yellow); animation: qubit 5s ease-in-out infinite; }
+.mark-spin { transform-origin: 15px 15px; animation: spin-y 6s linear infinite; }
+@keyframes spin-y { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+@keyframes qubit { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(3px, -4px); } 65% { transform: translate(-3px, 3px); } }
 @keyframes orbit { to { transform: rotate(360deg); } }
 .nav nav { display: flex; gap: 22px; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .nav nav a { text-decoration: none; color: var(--muted); font-size: 14.5px; padding: 19px 0; border-bottom: 1px solid transparent; white-space: nowrap; transition: color .2s; }
@@ -124,9 +127,10 @@ details pre.code { margin: 0 20px 20px; padding: 14px; }
 
 /* ── home ──────────────────────────────────────────────── */
 .hero { position: relative; min-height: 640px; display: flex; flex-direction: column; justify-content: flex-end; padding: 120px 24px 48px; overflow: hidden; border-bottom: 1px solid var(--line); }
-.hero .qfield { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 40%; }
 .hero::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(120% 90% at 85% 30%, transparent 30%, rgba(10,10,10,.65) 70%), linear-gradient(transparent 55%, var(--bg)); }
+  background: linear-gradient(90deg, rgba(10,10,10,.82) 0%, rgba(10,10,10,.35) 55%, transparent 80%), linear-gradient(transparent 45%, var(--bg) 96%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px); }
 .hero-inner { position: relative; z-index: 2; max-width: var(--max); width: 100%; margin: 0 auto; }
 .hero h1 { max-width: 900px; }
 .hero h1 em { color: var(--yellow); }
@@ -142,13 +146,13 @@ details pre.code { margin: 0 20px 20px; padding: 14px; }
 .statrow b { display: block; font: 400 clamp(36px, 4.4vw, 54px)/1.05 var(--serif); margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
 .statrow small { color: var(--muted); font-size: 13px; }
 
-.promo { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 26px; padding: 22px 30px; overflow: hidden;
+.promo { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 26px; padding: 22px 30px; overflow: hidden;
   border: 1px solid #3d3626; border-radius: 4px; text-decoration: none;
   background: linear-gradient(100deg, #1b1913, #26221a 60%, #1b1913); box-shadow: inset 0 0 0 4px #121110, inset 0 0 0 5px #2e2a1f; }
 .promo h3 { margin: 0; font-size: clamp(26px, 3vw, 36px); }
 .promo h3 em { color: var(--gold); }
 .promo p { margin: 4px 0 0; color: var(--muted); }
-.promo .canary { width: 120px; height: 144px; margin: -12px 0 -22px; }
+.promo .canary-art { margin: -22px 0; }
 .promo-icon { width: 58px; height: 58px; display: grid; place-items: center; border: 1px solid #4a4130; background: #14120e; color: var(--gold); border-radius: 3px; }
 .promo::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 30%, rgba(201,169,97,.10) 50%, transparent 70%);
   transform: translateX(-100%); animation: sheen 7s var(--ease) infinite 2s; }
@@ -185,8 +189,11 @@ details pre.code { margin: 0 20px 20px; padding: 14px; }
 
 .trio { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .trio .card { padding: 26px 24px 24px; min-height: 230px; display: flex; flex-direction: column; }
-.trio .card .icon { color: var(--gold); margin-bottom: auto; }
-.trio .card .kicker { font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin: 26px 0 6px; }
+.trio .card { padding: 0 0 24px !important; overflow: hidden; }
+.trio .card img { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; display: block; border-bottom: 1px solid var(--line); transition: transform 1.2s var(--ease); }
+.trio .card:hover img { transform: scale(1.05); }
+.trio .card .kicker, .trio .card b, .trio .card p { padding: 0 22px; }
+.trio .card .kicker { font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin: 20px 0 6px; }
 .trio .card b { font: 400 26px/1.1 var(--serif); display: block; margin-bottom: 8px; }
 .trio .card p { color: var(--muted); font-size: 14px; margin: 0; }
 
@@ -427,7 +434,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
   .hero-actions .side { margin: 6px 0 0; }
   .statrow { grid-template-columns: 1fr 1fr; gap: 20px; }
   .promo { grid-template-columns: 1fr; padding: 22px; }
-  .promo .canary, .promo-icon { display: none; }
+  .promo .canary-art { display: none; }
   .markets .hide-sm { display: none; }
   .trio { grid-template-columns: 1fr; }
   .trio .card { min-height: 0; }
@@ -448,9 +455,37 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .coin-layout > section, .coin-head > div { min-width: 0; }
 .coin-head h1 { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
-  .hero .qfield { opacity: .3; }
+  .hero .film { object-position: 82% 40%; opacity: .75; }
   .coin-head { align-items: flex-start; }
   .coin-head > img, .coin-head > .thumb-letter { width: 60px; height: 60px; }
   .stat b { font-size: 24px; }
   .curve .row { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
+
+.chart-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.seg button { background: none; border: 0; border-right: 1px solid var(--line); color: var(--muted); font: 500 12.5px var(--sans); padding: 6px 11px; cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: #222220; color: var(--ink); }
+.ohlc { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--faint); margin-bottom: 4px; }
+.ohlc b { color: var(--ink); font-weight: 500; }
+.ohlc .push { margin-left: auto; }
+.coin-chart { display: block; width: 100%; height: auto; cursor: crosshair; }
+.chart-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--line); border-top: 1px solid var(--line); margin: 12px -16px -14px; }
+.chart-stats div { background: var(--panel); padding: 12px 16px; }
+.chart-stats span { display: block; color: var(--faint); font-size: 12px; }
+.chart-stats b { font: 500 15px var(--sans); font-variant-numeric: tabular-nums; }
+.chart-stats i { font-style: normal; }
+@media (max-width: 760px) { .chart-stats { grid-template-columns: 1fr 1fr; } }
+
+.canary-art { display: inline-block; position: relative; overflow: hidden; flex: none; }
+.canary-art video { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: lighten; display: block; }
+.canary-art.alarm video { filter: hue-rotate(-45deg) saturate(2.2); animation: shake .35s linear infinite; }
+.canary-panel .canary-art { margin: -14px 0 -14px -14px; }
+.banner { position: relative; height: 300px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; display: flex; align-items: flex-end; padding: 28px 32px; margin-bottom: 8px; }
+.banner .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,10,10,.8), transparent 70%), linear-gradient(transparent 40%, rgba(10,10,10,.85)); }
+.banner > div { position: relative; z-index: 1; }
+.banner h1 em { color: var(--yellow); }
+.banner p { color: #c9c9c2; margin: 8px 0 0; font-size: 17px; }

@@ -30,6 +30,16 @@ fs.mkdirSync(path.join(DATA_DIR, 'media'), { recursive: true });
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
 db.coins ??= {}; db.tickets ??= []; db.pending ??= {}; db.tripwire ??= { tripped: false, seen: {} };
+// One-time site reset: every coin listed before this point is archived (off the site, never re-indexed).
+// Their metadata files keep being served, because the tokens' on-chain metadata points here.
+db.archived ??= {};
+const RESET_ID = '2026-12-03-qpad';
+if (db.resetId !== RESET_ID) {
+  Object.assign(db.archived, db.coins);
+  db.coins = {}; db.resetId = RESET_ID;
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(DB_FILE, JSON.stringify(db));
+}
 const save = () => { fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db)); fs.renameSync(DB_FILE + '.tmp', DB_FILE); };
 
 const connection = new Connection(RPC_URL, 'confirmed');
@@ -149,7 +159,7 @@ app.get('/api/coins/:mint/activity', wrap(async (req, res) => {
   const trades = api && api.length ? api : await LL.rpcTrades(connection, coin.pool, coin.mint).catch(() => []);
   let holders = [];
   if (pool) holders = await LL.topHolders(connection, coin.mint, pool.supply, [pool.vaultA]).catch(() => []);
-  const v = { trades: trades.slice(0, 50), candles: candles || [], holders, source: api && api.length ? 'raydium' : 'rpc' };
+  const v = { trades: trades.slice(0, 200), candles: candles || [], holders, source: api && api.length ? 'raydium' : 'rpc' };
   actCache.set(coin.mint, { at: Date.now(), v });
   res.json(v);
 }));
@@ -164,7 +174,7 @@ app.post('/api/upload', upload.single('image'), wrap(async (req, res) => {
 app.use('/media', express.static(path.join(DATA_DIR, 'media'), { maxAge: '30d', immutable: true }));
 
 app.get('/meta/:mint.json', (req, res) => {
-  const c = db.coins[req.params.mint] || db.pending[req.params.mint];
+  const c = db.coins[req.params.mint] || db.pending[req.params.mint] || db.archived[req.params.mint];
   if (!c) return res.status(404).json({ error: 'not found' });
   res.json({
     name: c.name, symbol: c.symbol, description: c.description, image: c.image,

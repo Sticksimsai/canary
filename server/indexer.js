@@ -62,7 +62,7 @@ export function startIndexer({ connection, getPlatformId, db, save, everySec = 6
         commitment: 'confirmed',
         filters: [{ dataSize: POOL_SIZE }, { memcmp: { offset: PLATFORM_OFFSET, bytes: platformId } }],
       });
-      const known = new Set(Object.values(db.coins).map((c) => c.pool));
+      const known = new Set([...Object.values(db.coins), ...Object.values(db.archived || {})].map((c) => c.pool));
       let added = 0;
       for (const { pubkey, account } of accs) {
         const pool = pubkey.toBase58();
@@ -71,7 +71,7 @@ export function startIndexer({ connection, getPlatformId, db, save, everySec = 6
           const p = LaunchpadPool.decode(account.data);
           if (!p.mintB.equals(LL.USDC_MINT)) { failed.set(pool, Infinity); continue; } // Qanary is USDC-only
           const mint = p.mintA.toBase58();
-          if (db.coins[mint]?.live) continue;
+          if (db.coins[mint]?.live || db.archived?.[mint]) continue;
           // Launched through qanary.fun but its confirm never reached us: we already have the details.
           const pending = db.pending[mint];
           const meta = pending ? null : await onchainMeta(connection, p.mintA);

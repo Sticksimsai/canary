@@ -45,7 +45,7 @@ export default function Bounty() {
       <p className="hand-note" style={{ marginTop: 6 }}>Miners took canaries underground. If the bird stopped singing, everyone got out.</p>
 
       <div className="canary-panel sticker">
-        <CagedCanary alarm={state.tripped} size={200} />
+        <CagedCanary alarm={state.tripped} size={230} />
         <div>
           <div className="bounty"><CountUp value={state.bountyUsdc} /> <small>USDC</small></div>
           <div className={state.tripped ? 'state bad' : 'state'}><i className="pip" />{state.tripped ? 'Alarm: the bounty moved' : 'Singing · the bounty hasn’t moved'}</div>

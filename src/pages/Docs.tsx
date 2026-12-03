@@ -15,9 +15,14 @@ const SECTIONS = [
   ['keeper', 'How the bounty grows'],
   ['launch', 'Launching a coin'],
   ['curve', 'Curve and graduation'],
+  ['trading', 'Trading'],
+  ['chart', 'Reading the chart'],
   ['fees', 'Fees'],
+  ['creators', 'For creators'],
   ['lifeboat', 'The lifeboat'],
+  ['alarm', 'When the alarm rings'],
   ['limits', 'What it can’t do'],
+  ['security', 'Security model'],
   ['addresses', 'Addresses'],
 ] as const;
 
@@ -107,6 +112,33 @@ export default function Docs() {
           </tbody></table>
         </section>
 
+        <section id="trading">
+          <h2>Trading</h2>
+          <p>Every trade is a swap between USDC and the coin on its LaunchLab bonding curve. You need USDC to buy and a little SOL for network fees.</p>
+          <ul>
+            <li><b>Price moves along the curve.</b> Each buy raises the price and each sell lowers it. There is no order book and no counterparty to wait for.</li>
+            <li><b>Slippage.</b> Trades allow up to 5% movement between the quote you see and the price you get. If the price moves further, the trade fails and nothing is spent.</li>
+            <li><b>You sign, we build.</b> Qpad's server builds the transaction and your wallet signs it. You can read every instruction in your wallet before approving.</li>
+            <li><b>After graduation</b> the coin trades in a Raydium pool. It can be traded on Raydium, Jupiter and any app that routes through them.</li>
+          </ul>
+          <h3>A worked example</h3>
+          <p>A new coin starts at a $4,000 market cap. Buying $100 of it costs about $1.50 in fees and returns roughly 24 million coins, about 2.4% of supply, and moves the market cap to around $4,180. The same $100 near graduation buys far fewer coins, because the price has risen about tenfold.</p>
+        </section>
+
+        <section id="chart">
+          <h2>Reading the chart</h2>
+          <p>Each coin page charts market cap in USDC, which is the price multiplied by the fixed one-billion supply.</p>
+          <table className="kv"><tbody>
+            <tr><td>Timeframes</td><td>1m, 5m, 15m, 1h and 4h. Each candle covers that much time.</td></tr>
+            <tr><td>Candles</td><td>The body runs from the open to the close; the wick shows the high and low. Green closed higher than it opened, red closed lower.</td></tr>
+            <tr><td>Line</td><td>The closing value of each period, for a cleaner view of the trend.</td></tr>
+            <tr><td>Volume bars</td><td>USDC traded in each period, drawn under the chart from the recent trades Qpad has loaded.</td></tr>
+            <tr><td>Dashed gold line</td><td>The $40,000 graduation level, shown when it is in range.</td></tr>
+            <tr><td>Crosshair</td><td>Hover a candle to read its open, high, low, close and volume.</td></tr>
+          </tbody></table>
+          <p>Price history comes from Raydium's LaunchLab data. If that is unavailable, Qpad rebuilds the chart from the pool's on-chain transactions, which covers fewer trades.</p>
+        </section>
+
         <section id="fees">
           <h2>Fees</h2>
           <table className="kv"><tbody>
@@ -117,11 +149,33 @@ export default function Docs() {
           </tbody></table>
         </section>
 
+        <section id="creators">
+          <h2>For creators</h2>
+          <ul>
+            <li><b>Earnings.</b> You earn 0.5% of every trade on your coin's curve, paid in USDC. It builds up on-chain and you claim it from your coin page with the wallet that launched the coin.</li>
+            <li><b>Dev buy.</b> If you want a starting position, set it at launch. It is part of the launch itself, so it is visible on-chain from the first block.</li>
+            <li><b>What you can change.</b> Only the X link. Name, ticker, image and supply are permanent.</li>
+            <li><b>What you can't do.</b> You can't mint more, pull liquidity or change the website link. That is the point.</li>
+          </ul>
+        </section>
+
         <section id="lifeboat">
           <h2>The lifeboat</h2>
           <p>The lifeboat lets you register, from your wallet, a hash of a 12-word phrase you keep offline. The phrase is hashed in your browser and never leaves your device; only the hash goes on-chain, in a memo.</p>
           <p>If keys are ever broken, the dated on-chain record is your proof that the wallet was yours before anything happened. Payouts and recovery based on lifeboat proofs are planned for a later phase.</p>
           <p className="callout">Never use your wallet's recovery phrase as a lifeboat phrase, and never type a lifeboat phrase into any other site.</p>
+        </section>
+
+        <section id="alarm">
+          <h2>When the alarm rings</h2>
+          <p>Qpad's server checks the canary&apos;s transaction history every 30 seconds. Deposits into the bounty are signed by the sender, never by the canary. If any transaction appears with the canary itself as a signer:</p>
+          <ol>
+            <li>the alarm trips and stays tripped; the transaction is shown on the canary page as proof;</li>
+            <li>launching and trading through Qpad stop, so nothing can be swapped into USDC here;</li>
+            <li>the keeper stops claiming and moving fees;</li>
+            <li>the status strip on every page turns red and points to the lifeboat.</li>
+          </ol>
+          <p className="callout">The pause is enforced by Qpad's server, which builds every transaction for this site. It is not an on-chain switch, so it can't stop trades made directly against LaunchLab or Raydium from other apps.</p>
         </section>
 
         <section id="limits">
@@ -131,6 +185,19 @@ export default function Docs() {
             <li>The pause covers trading through Qpad. It can't freeze coins on other apps.</li>
             <li>Your own wallet still uses ordinary Ed25519 keys. Qpad protects what a launchpad controls: supply, liquidity and the pair.</li>
           </ul>
+        </section>
+
+        <section id="security">
+          <h2>Security model</h2>
+          <table className="kv"><tbody>
+            <tr><td>Your funds</td><td>Stay in your wallet. Qpad never takes custody; it only builds transactions for you to sign.</td></tr>
+            <tr><td>Coin supply</td><td>Fixed by LaunchLab at creation. No mint authority exists afterwards.</td></tr>
+            <tr><td>Liquidity</td><td>Held by the LaunchLab program on the curve, then in a Raydium pool with 90% of LP burned and 10% locked.</td></tr>
+            <tr><td>The bounty</td><td>Sits in a wallet with no private key. Nobody, including Qpad, can withdraw it.</td></tr>
+            <tr><td>The keeper</td><td>A server-held wallet that only ever holds one fee claim and a little SOL for gas. If it were compromised, at most one unclaimed sweep of platform fees is at risk.</td></tr>
+            <tr><td>Token metadata</td><td>Hosted by Qpad for coins launched here. The website field always points to the coin's Qpad page.</td></tr>
+          </tbody></table>
+          <p>The code is open source on <a className="text-link" href="https://github.com/Sticksimsai/canary" target="_blank" rel="noreferrer">GitHub</a>. It has not had an independent security audit.</p>
         </section>
 
         <section id="addresses">

@@ -177,7 +177,7 @@ async function getJson(u, ms = 8000) {
 }
 export async function apiTrades(poolId) {
   try {
-    const j = await getJson(`${HIST}/trade?poolId=${poolId}&limit=60`);
+    const j = await getJson(`${HIST}/trade?poolId=${poolId}&limit=100`);
     const rows = j?.data?.rows;
     if (!Array.isArray(rows)) return null;
     return rows.map((r) => ({ t: r.blockTime * 1000, side: r.side === 'buy' ? 'buy' : 'sell', usdc: Number(r.amountB), tokens: Number(r.amountA), owner: r.owner, sig: r.txid }));
@@ -185,7 +185,7 @@ export async function apiTrades(poolId) {
 }
 export async function apiCandles(poolId, interval = '1m') {
   try {
-    const j = await getJson(`${HIST}/kline?poolId=${poolId}&interval=${interval}&limit=120`);
+    const j = await getJson(`${HIST}/kline?poolId=${poolId}&interval=${interval}&limit=300`);
     const rows = j?.data?.rows;
     if (!Array.isArray(rows)) return null;
     return rows.map((r) => ({ t: r.t * (r.t < 1e12 ? 1000 : 1), o: Number(r.o ?? r.c), h: Number(r.h ?? r.c), l: Number(r.l ?? r.c), c: Number(r.c) }));

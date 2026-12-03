@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { compact, ago, short } from '../api';
 import { useCanary } from '../main';
-import { CagedCanary, CountUp, Reveal, Icon, QuantumField, HowFlow } from '../fx';
+import { CagedCanary, CountUp, Reveal, Film, HowFlow } from '../fx';
 
 export function Progress({ value, big = false }: { value: number; big?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -13,11 +13,11 @@ const Words = ({ text, start = 0 }: { text: string; start?: number }) => (
   <>{text.split(' ').map((w, i) => <span key={i} className="word" style={{ animationDelay: `${start + i * 70}ms` }}>{w}&nbsp;</span>)}</>
 );
 
-const SAFEGUARDS: [Parameters<typeof Icon>[0]['name'], string, string, string][] = [
-  ['usdc', 'Pair', 'Priced in USDC', 'Coins trade against dollars, not SOL. When SOL dumps, your chart doesn’t dump with it.'],
-  ['nokey', 'Supply', 'No mint key', 'Supply is fixed at launch. Nobody can print more of your coin, so there is no key to steal.'],
-  ['lock', 'Liquidity', 'Locked at graduation', 'At a $40K market cap the coin moves to Raydium and its liquidity is locked for good.'],
-  ['bird', 'Alarm', 'Watched by the canary', 'A USDC bounty nobody holds the key to. If it ever moves, trading on Qpad pauses.'],
+const SAFEGUARDS: [string, string, string, string][] = [
+  ['scales', 'Pair', 'Priced in USDC', 'Coins trade against dollars, not SOL. When SOL dumps, your chart doesn’t dump with it.'],
+  ['key', 'Supply', 'No mint key', 'Supply is fixed at launch. Nobody can print more of your coin, so there is no key to steal.'],
+  ['vault', 'Liquidity', 'Locked at graduation', 'At a $40K market cap the coin moves to Raydium and its liquidity is locked for good.'],
+  ['lamp', 'Alarm', 'Watched by the canary', 'A USDC bounty nobody holds the key to. If it ever moves, trading on Qpad pauses.'],
 ];
 
 type Tab = 'new' | 'top' | 'soon' | 'grad';
@@ -40,7 +40,7 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <QuantumField />
+        <Film name="hero" />
         <div className="hero-inner">
           <h1><Words text="Memecoins with a" /><em className="word" style={{ animationDelay: '210ms' }}>quantum</em> <Words text="alarm" start={300} /></h1>
           <p className="lede">Launch a coin on Solana in one transaction. Every coin is paired with USDC, can never be minted again,
@@ -63,7 +63,6 @@ export default function Home() {
         </div>
 
         <Link to="/canary" className="promo">
-          <span className="promo-icon"><Icon name="bird" size={30} /></span>
           <div><h3>Meet the canary, <em>a bounty no key can open</em></h3><p>If it ever moves, quantum has arrived, and everyone can see it.</p></div>
           <div className="row" style={{ gap: 26 }}><CagedCanary size={110} alarm={!!state?.tripped} /><span className="btn">See the canary →</span></div>
         </Link>
@@ -118,7 +117,7 @@ export default function Home() {
         <div className="trio">
           {SAFEGUARDS.map(([ic, k, t, d], i) => (
             <Reveal key={t} delay={i * 90}>
-              <div className="card sticker lift"><Icon name={ic} /><div className="kicker">{k}</div><b>{t}</b><p>{d}</p></div>
+              <div className="card sticker lift"><img src={`/art/${ic}.jpg`} alt="" loading="lazy" /><div className="kicker">{k}</div><b>{t}</b><p>{d}</p></div>
             </Reveal>
           ))}
         </div>

@@ -4,23 +4,9 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, signAndSend, solscan, ago } from '../api';
 import { newPhrase, commitmentFor, isValidPhrase } from '../lifeboat';
 import { useCanary } from '../main';
+import { Film } from '../fx';
 
 type Ticket = { wallet: string; commitment: string; tx: string; at: number };
-
-function Boat() {
-  return (
-    <svg viewBox="80 40 320 190" width="170" aria-hidden className="film-svg" style={{ height: 'auto' }}>
-      <g filter="url(#ink)">
-        <g className="bob">
-          <path className="fill-yellow ink" d="M110 160 L370 160 L340 205 L140 205 Z" />
-          <path className="ink" d="M240 160 L240 70" />
-          <path className="fill-paper ink" d="M244 74 L320 150 L244 150 Z" />
-        </g>
-        <path className="wave ink" d="M60 222 q20 -12 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" />
-      </g>
-    </svg>
-  );
-}
 
 export default function Lifeboat() {
   const { state } = useCanary();
@@ -54,12 +40,9 @@ export default function Lifeboat() {
 
   return (
     <div className="narrow wide">
-      <div className="page-title">
-        <Boat />
-        <div>
-          <h1>The lifeboat</h1>
-          <p>Save a seat now, in case you ever need it.</p>
-        </div>
+      <div className="banner">
+        <Film name="boat" />
+        <div><h1>The <em>lifeboat</em></h1><p>Save a seat now, in case you ever need it.</p></div>
       </div>
       {state?.tripped && <div className="tripped-box">The alarm has gone off. Keep your phrase safe and offline, and never type it into any other site.</div>}
 
