@@ -454,6 +454,19 @@ window.renderPost = (n, seed = 4) => {
     hand('before quantum ever arrives.', 74, 500, 44, { align: 'left', weight: 400 });
     hand('qanary.fun', 74, 615, 46, { align: 'left', color: '#8a5a12' });
   }
+  if (n === 9) { // still there
+    ctx.save(); ctx.translate(310, 330); ctx.scale(.72, .72); ctx.translate(-310, -330);
+    paperCard(310, 330, -.07, 'QUANTUM BREAKS', 'CRYPTO?', .3); ctx.restore();
+    rc.line(130, 210, 490, 450, o({ stroke: RED, strokeWidth: 7 })); rc.line(490, 210, 130, 450, o({ stroke: RED, strokeWidth: 7 }));
+    hand('the headline', 310, 520, 40, { weight: 400, color: '#5b4a30' });
+    cage(860, 70, 1.25, .35, 0, 'sing'); notes(960, 230, .3, 1.2);
+    rc.rectangle(700, 378, 330, 60, o({ fill: '#d9f2df', fillStyle: 'solid', strokeWidth: 2.6 }));
+    ctx.fillStyle = GREEN; ctx.beginPath(); ctx.arc(730, 408, 9, 0, 7); ctx.fill();
+    ctx.font = '800 28px Bricolage'; ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.fillText('bounty untouched', 750, 418);
+    hand('the canary', 860, 520, 40, { weight: 400, color: '#5b4a30' });
+    ctx.font = '800 64px Bricolage'; ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText('it’s still there.', W / 2, 615);
+    hand('qanary.fun', W - 70, 650, 34, { align: 'right', color: '#8a5a12' });
+  }
 };
 
 // ── launch video (1080×1080) ──
