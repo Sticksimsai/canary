@@ -84,7 +84,7 @@ export default function Launch() {
       <div className="pf-facts">
         <div><b>free</b><span>just Solana network fees</span></div>
         <div><b>$4K → $40K</b><span>graduates to Meteora</span></div>
-        <div><b>0.5%</b><span>of every trade goes to you</span></div>
+        <div><b>0.4%</b><span>of every trade goes to you</span></div>
       </div>
       <p className="small muted pf-foot">Every coin: no mint key, paired with USDC, liquidity locked forever, watched by <Link to="/canary">the canary</Link>.</p>
     </div>
