@@ -56,6 +56,15 @@ const save = () => { fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db)); fs.
   if (moved) save();
 }
 
+// Coins taken off the launches list and token dashboard. Their own page, chart and metadata keep
+// working, because the coin's on-chain website link points at that page.
+const HIDDEN_MINTS = ['GkAUdpCvEVXh2kitzJas9tWUYmbEfsPuYRkVMfwJeYVW']; // QCAT
+{
+  let changed = false;
+  for (const m of HIDDEN_MINTS) if (db.coins[m] && !db.coins[m].hidden) { db.coins[m].hidden = true; changed = true; }
+  if (changed) save();
+}
+
 // A new admin wallet means a new LaunchLab platform: coins from the old platform leave the listings
 // (their metadata keeps being served) and the keeper's cycle history starts again.
 const PREV_ADMIN = db.adminWallet || 'E3NFYwC2hnTmXTQsktCrMJDPeoJtWF7CXXjcYimpzNSJ'; // the first platform's admin
@@ -177,12 +186,12 @@ app.get('/api/state', wrap(async (_req, res) => {
     bountyUsdc: bounty.usdc, bountyUpdatedAt: bounty.updatedAt,
     tripped: db.tripwire.tripped, trippedAt: db.tripwire.trippedAt || null, trippedBy: db.tripwire.trippedBy || null,
     configKey: p ? p.id : null, platformId: p ? p.id : null, adminWallet: ADMIN_WALLET?.toBase58() || null,
-    usdcMint: USDC_MINT.toBase58(), coins: Object.values(db.coins).filter((c) => c.live).length, tickets: db.tickets.length,
+    usdcMint: USDC_MINT.toBase58(), coins: Object.values(db.coins).filter((c) => c.live && !c.hidden).length, tickets: db.tickets.length,
   });
 }));
 
 app.get('/api/coins', wrap(async (_req, res) => {
-  const live = Object.values(db.coins).filter((c) => c.live).sort((a, b) => b.createdAt - a.createdAt).slice(0, 60);
+  const live = Object.values(db.coins).filter((c) => c.live && !c.hidden).sort((a, b) => b.createdAt - a.createdAt).slice(0, 60);
   res.json(await Promise.all(live.map((c) => coinState(c.mint))));
 }));
 app.get('/api/coins/:mint', wrap(async (req, res) => {
