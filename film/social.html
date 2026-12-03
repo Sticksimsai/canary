@@ -657,6 +657,25 @@ window.renderF = (frame) => {
   if (i > 0 && name !== 'calm' && t < a + .35) wipe((t - a) / .35, -1);
   if (name === 'end' && t > b - .4) { ctx.fillStyle = `rgba(246,240,225,${clamp((t - (b - .4)) / .4)})`; ctx.fillRect(0, 0, W, H); }
 };
+
+window.renderToken = async () => {
+  const img = new Image(); img.src = 'qanary-pfp.png'; await img.decode();
+  SEED = 7;
+  const g = ctx.createRadialGradient(W / 2, H * .45, 40, W / 2, H / 2, W * .7);
+  g.addColorStop(0, '#ffb066'); g.addColorStop(1, '#ff8a3d'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // the bird, cut softly from the profile picture
+  const off = document.createElement('canvas'); off.width = off.height = 1000; const oc = off.getContext('2d');
+  oc.drawImage(img, 0, 0, 1000, 1000);
+  oc.globalCompositeOperation = 'destination-in';
+  const m = oc.createRadialGradient(520, 470, 300, 520, 470, 520); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+  oc.fillStyle = m; oc.fillRect(0, 0, 1000, 1000);
+  ctx.drawImage(off, W * .1, H * .04, W * .8, H * .8);
+  // ticker plate
+  ctx.font = `800 ${W * .1}px Bricolage`; ctx.textAlign = 'center';
+  const tw = ctx.measureText('$QBIRD').width;
+  rc.rectangle(W / 2 - tw / 2 - 34, H * .72, tw + 68, W * .135, o({ fill: INK, fillStyle: 'solid', strokeWidth: 4, roughness: 1.2 }));
+  ctx.fillStyle = '#ffcd2e'; ctx.fillText('$QBIRD', W / 2, H * .72 + W * .1);
+};
 window.render = (frame) => {
   const t = frame / FPS;
   SEED = Math.floor(frame / 3) + 1;
