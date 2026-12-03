@@ -4,20 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import BN from 'bn.js';
 import {
-  Connection, Keypair, PublicKey, Transaction, TransactionInstruction, ComputeBudgetProgram,
+  Connection, Keypair, PublicKey, Transaction, TransactionInstruction, ComputeBudgetProgram, VersionedTransaction,
 } from '@solana/web3.js';
 import {
-  getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction,
-  createTransferCheckedInstruction,
+  getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction,
 } from '@solana/spl-token';
-import {
-  DynamicBondingCurveClient, deriveDbcPoolAddress, getCurrentPoint, getPriceFromSqrtPrice,
-} from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { deriveTripwire, TRIPWIRE_SEED } from './tripwire.js';
-import { canaryCurve, USDC_MINT, BASE_DECIMALS, QUOTE_DECIMALS, TOTAL_SUPPLY } from './curve.js';
+import * as LL from './launchlab.js';
 
+const { USDC_MINT, QUOTE_DECIMALS, BASE_DECIMALS } = LL;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 10000;
 const RPC_URL = process.env.RPC_URL || 'https://api.mainnet-beta.solana.com';
@@ -29,20 +25,11 @@ const LIFEBOAT_PREFIX = 'canary-lifeboat:v1:';
 
 fs.mkdirSync(path.join(DATA_DIR, 'media'), { recursive: true });
 const DB_FILE = path.join(DATA_DIR, 'db.json');
-const db = fs.existsSync(DB_FILE)
-  ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))
-  : { configKey: null, coins: {}, tickets: [], pending: {}, tripwire: { tripped: false, seen: {} } };
-db.tripwire ??= { tripped: false, seen: {} };
-db.tickets ??= [];
-db.pending ??= {};
-const save = () => {
-  fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db));
-  fs.renameSync(DB_FILE + '.tmp', DB_FILE);
-};
-if (process.env.DBC_CONFIG && !db.configKey) db.configKey = process.env.DBC_CONFIG;
+const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
+db.coins ??= {}; db.tickets ??= []; db.pending ??= {}; db.tripwire ??= { tripped: false, seen: {} };
+const save = () => { fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db)); fs.renameSync(DB_FILE + '.tmp', DB_FILE); };
 
 const connection = new Connection(RPC_URL, 'confirmed');
-const dbc = new DynamicBondingCurveClient(connection, 'confirmed');
 const TRIPWIRE = deriveTripwire();
 const TRIPWIRE_ATA = getAssociatedTokenAddressSync(USDC_MINT, TRIPWIRE.address, true);
 
@@ -50,34 +37,34 @@ const app = express();
 app.use(express.json({ limit: '2mb' }));
 const upload = multer({ limits: { fileSize: 4 * 1024 * 1024 } });
 
-const pk = (s, name = 'address') => {
-  try { return new PublicKey(s); } catch { throw httpErr(400, `Invalid ${name}`); }
-};
 function httpErr(status, message) { const e = new Error(message); e.status = status; return e; }
+const pk = (s, name = 'address') => { try { return new PublicKey(s); } catch { throw httpErr(400, `Invalid ${name}`); } };
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
-  console.error(req.path, e);
+  console.error(req.path, e?.message || e);
   res.status(e.status || 500).json({ error: e.message || 'Server error' });
 });
 const baseUrl = (req) => PUBLIC_URL || `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+const b64 = (tx) => Buffer.from(tx.serialize()).toString('base64');
 
-async function finalize(tx, feePayer, signers = []) {
+async function finalizeLegacy(tx, feePayer) {
   tx.instructions = [ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 50_000 }), ...tx.instructions];
   const { blockhash } = await connection.getLatestBlockhash('confirmed');
-  tx.feePayer = feePayer;
-  tx.recentBlockhash = blockhash;
-  if (signers.length) tx.partialSign(...signers);
+  tx.feePayer = feePayer; tx.recentBlockhash = blockhash;
   return tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64');
 }
-const toUi = (bn, decimals) => Number(bn.toString()) / 10 ** decimals;
 
-// ---------- Tripwire watcher ----------
+async function platform(fresh = false) {
+  const p = await LL.readPlatform(connection, ADMIN_WALLET, fresh);
+  return p && p.exists ? p : null;
+}
+
+// ---------- tripwire watcher ----------
 let bounty = { usdc: 0, updatedAt: 0 };
 async function checkTripwire() {
   try {
     const bal = await connection.getTokenAccountBalance(TRIPWIRE_ATA).catch(() => null);
     bounty = { usdc: bal ? Number(bal.value.uiAmount || 0) : 0, updatedAt: Date.now() };
-    // Alarm rule: any confirmed transaction signed by the tripwire key means its
-    // Ed25519 key was broken. Fee feeds and donations never need its signature.
+    // Any confirmed transaction signed by the tripwire key means its Ed25519 key was broken.
     for (const addr of [TRIPWIRE.address, TRIPWIRE_ATA]) {
       const sigs = await connection.getSignaturesForAddress(addr, { limit: 25 });
       for (const s of sigs) {
@@ -85,8 +72,8 @@ async function checkTripwire() {
         const tx = await connection.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 });
         const msg = tx?.transaction?.message;
         const keys = msg ? (msg.staticAccountKeys || msg.accountKeys) : [];
-        const nSigners = msg?.header?.numRequiredSignatures ?? 0;
-        const signed = keys.slice(0, nSigners).some((k) => k.equals(TRIPWIRE.address));
+        const n = msg?.header?.numRequiredSignatures ?? 0;
+        const signed = keys.slice(0, n).some((k) => k.equals(TRIPWIRE.address));
         db.tripwire.seen[s.signature] = signed;
         if (signed && !db.tripwire.tripped) {
           db.tripwire = { ...db.tripwire, tripped: true, trippedAt: Date.now(), trippedBy: s.signature };
@@ -100,7 +87,7 @@ async function checkTripwire() {
 checkTripwire();
 setInterval(checkTripwire, 30_000);
 
-// ---------- Coin state ----------
+// ---------- coin state ----------
 const poolCache = new Map();
 async function coinState(mint) {
   const coin = db.coins[mint];
@@ -108,59 +95,30 @@ async function coinState(mint) {
   const hit = poolCache.get(mint);
   if (hit && Date.now() - hit.at < 10_000) return { ...coin, ...hit.state };
   let state = {};
-  try {
-    const pool = await dbc.state.getPool(coin.pool);
-    if (pool) {
-      const p = pool.poolState ?? pool;
-      const price = Number(getPriceFromSqrtPrice(p.sqrtPrice, BASE_DECIMALS, QUOTE_DECIMALS).toString());
-      const cfg = await getConfig();
-      const threshold = cfg ? toUi(cfg.migrationQuoteThreshold, QUOTE_DECIMALS) : 0;
-      const raised = toUi(p.quoteReserve, QUOTE_DECIMALS);
-      state = {
-        price, marketCap: price * TOTAL_SUPPLY, raised,
-        progress: threshold ? Math.min(1, raised / threshold) : 0,
-        migrated: Boolean(p.isMigrated),
-        volume: toUi(p.metrics?.totalTradingQuoteFee ?? new BN(0), QUOTE_DECIMALS) * 100,
-      };
-    }
-  } catch (e) { state = { stateError: e.message }; }
-  poolCache.set(mint, { at: Date.now(), state });
-  return { ...coin, ...state };
-}
-let configCache = null;
-async function getConfig() {
-  if (!db.configKey) return null;
-  if (configCache && Date.now() - configCache.at < 300_000) return configCache.cfg;
-  const cfg = await dbc.state.getPoolConfig(db.configKey);
-  configCache = { at: Date.now(), cfg };
-  return cfg;
+  try { state = (await LL.readPool(connection, coin.pool)) || {}; } catch (e) { state = { stateError: e.message }; }
+  const { creator, ...rest } = state;
+  poolCache.set(mint, { at: Date.now(), state: rest });
+  return { ...coin, ...rest };
 }
 
-// ---------- Public API ----------
+// ---------- public API ----------
 app.get('/healthz', (_req, res) => res.send('ok'));
 
-app.get('/api/state', (_req, res) => res.json({
-  tripwire: TRIPWIRE.address.toBase58(),
-  tripwireAta: TRIPWIRE_ATA.toBase58(),
-  tripwireSeed: TRIPWIRE_SEED,
-  tripwireCounter: TRIPWIRE.counter,
-  bountyUsdc: bounty.usdc,
-  bountyUpdatedAt: bounty.updatedAt,
-  tripped: db.tripwire.tripped,
-  trippedAt: db.tripwire.trippedAt || null,
-  trippedBy: db.tripwire.trippedBy || null,
-  configKey: db.configKey,
-  adminWallet: ADMIN_WALLET?.toBase58() || null,
-  usdcMint: USDC_MINT.toBase58(),
-  coins: Object.values(db.coins).filter((c) => c.live).length,
-  tickets: db.tickets.length,
+app.get('/api/state', wrap(async (_req, res) => {
+  const p = await platform().catch(() => null);
+  res.json({
+    tripwire: TRIPWIRE.address.toBase58(), tripwireAta: TRIPWIRE_ATA.toBase58(), tripwireSeed: TRIPWIRE_SEED, tripwireCounter: TRIPWIRE.counter,
+    bountyUsdc: bounty.usdc, bountyUpdatedAt: bounty.updatedAt,
+    tripped: db.tripwire.tripped, trippedAt: db.tripwire.trippedAt || null, trippedBy: db.tripwire.trippedBy || null,
+    configKey: p ? p.id : null, platformId: p ? p.id : null, adminWallet: ADMIN_WALLET?.toBase58() || null,
+    usdcMint: USDC_MINT.toBase58(), coins: Object.values(db.coins).filter((c) => c.live).length, tickets: db.tickets.length,
+  });
 }));
 
 app.get('/api/coins', wrap(async (_req, res) => {
   const live = Object.values(db.coins).filter((c) => c.live).sort((a, b) => b.createdAt - a.createdAt).slice(0, 60);
   res.json(await Promise.all(live.map((c) => coinState(c.mint))));
 }));
-
 app.get('/api/coins/:mint', wrap(async (req, res) => {
   const c = await coinState(req.params.mint);
   if (!c || !c.live) throw httpErr(404, 'Coin not found');
@@ -170,8 +128,7 @@ app.get('/api/coins/:mint', wrap(async (req, res) => {
 app.post('/api/upload', upload.single('image'), wrap(async (req, res) => {
   const f = req.file;
   if (!f || !/^image\/(png|jpe?g|gif|webp)$/.test(f.mimetype)) throw httpErr(400, 'Upload a PNG, JPG, GIF or WebP image');
-  const ext = f.mimetype.split('/')[1].replace('jpeg', 'jpg');
-  const name = crypto.randomBytes(12).toString('hex') + '.' + ext;
+  const name = crypto.randomBytes(12).toString('hex') + '.' + f.mimetype.split('/')[1].replace('jpeg', 'jpg');
   fs.writeFileSync(path.join(DATA_DIR, 'media', name), f.buffer);
   res.json({ url: `${baseUrl(req)}/media/${name}` });
 }));
@@ -182,69 +139,48 @@ app.get('/meta/:mint.json', (req, res) => {
   if (!c) return res.status(404).json({ error: 'not found' });
   res.json({
     name: c.name, symbol: c.symbol, description: c.description, image: c.image,
+    twitter: c.twitter || undefined, website: `${baseUrl(req)}/coin/${c.mint}`, createdOn: `${baseUrl(req)}`,
     external_url: `${baseUrl(req)}/coin/${c.mint}`,
-    extensions: { twitter: c.twitter || undefined, website: `${baseUrl(req)}/coin/${c.mint}` },
-    properties: { files: [{ uri: c.image, type: 'image/png' }], category: 'image' },
   });
 });
 
-// Launch: server makes the mint keypair, signs for it, wallet signs as creator + payer.
 app.post('/api/launch/build', wrap(async (req, res) => {
   if (db.tripwire.tripped) throw httpErr(423, 'The canary has tripped. Launches are closed.');
-  if (!db.configKey) throw httpErr(503, 'Launches open once the platform config is set up.');
+  const p = await platform();
+  if (!p) throw httpErr(503, 'Launches open once the platform is set up.');
   const { creator, name, symbol, description = '', image, twitter = '' } = req.body || {};
   const creatorPk = pk(creator, 'wallet');
   if (!name || name.length > 32) throw httpErr(400, 'Name is required (max 32 characters)');
-  if (!symbol || !/^[A-Za-z0-9$]{1,10}$/.test(symbol)) throw httpErr(400, 'Ticker: 1–10 letters or numbers');
+  if (!symbol || !/^[A-Za-z0-9]{1,10}$/.test(symbol)) throw httpErr(400, 'Ticker: 1–10 letters or numbers');
   if (!image || !String(image).startsWith(baseUrl(req) + '/media/')) throw httpErr(400, 'Upload an image first');
   if (twitter && !/^https:\/\/(x|twitter)\.com\//.test(twitter)) throw httpErr(400, 'X link must start with https://x.com/');
-  const mint = Keypair.generate();
-  const config = new PublicKey(db.configKey);
-  const pool = deriveDbcPoolAddress(USDC_MINT, mint.publicKey, config);
-  const m = mint.publicKey.toBase58();
-  db.pending[m] = {
-    mint: m, pool: pool.toBase58(), creator: creatorPk.toBase58(), name: name.trim(),
-    symbol: symbol.toUpperCase().replace(/^\$/, ''), description: String(description).slice(0, 500),
-    image, twitter, createdAt: Date.now(),
-  };
+  const draft = { name: name.trim(), symbol: symbol.toUpperCase(), description: String(description).slice(0, 500), image, twitter };
+  const pair = Keypair.generate();
+  const mint = pair.publicKey.toBase58();
+  const built = await LL.buildLaunch(connection, {
+    creator: creatorPk, platformId: p.id, platformFeeRate: p.raw.feeRate, name: draft.name, symbol: draft.symbol,
+    uri: `${baseUrl(req)}/meta/${mint}.json`, pair,
+  }).catch((e) => { throw httpErr(400, 'Could not build launch: ' + e.message); });
+  db.pending[mint] = { mint, pool: built.poolId, creator: creatorPk.toBase58(), ...draft, createdAt: Date.now() };
   save();
-  const tx = await dbc.creator.createPool({
-    baseMint: mint.publicKey, config, name: db.pending[m].name, symbol: db.pending[m].symbol,
-    uri: `${baseUrl(req)}/meta/${m}.json`, payer: creatorPk, poolCreator: creatorPk,
-  });
-  res.json({ tx: await finalize(tx, creatorPk, [mint]), mint: m, pool: pool.toBase58() });
+  res.json({ txs: built.transactions.map(b64), mint: built.mint, pool: built.poolId });
 }));
 
-// Buy/sell on the curve in USDC.
 app.post('/api/swap/build', wrap(async (req, res) => {
   if (db.tripwire.tripped) throw httpErr(423, 'Circuit breaker is on: trading is paused.');
-  const { owner, mint, side, amount, slippageBps = 300 } = req.body || {};
+  const { owner, mint, side, amount, slippageBps = 500 } = req.body || {};
   const ownerPk = pk(owner, 'wallet');
   const coin = db.coins[mint];
   if (!coin?.live) throw httpErr(404, 'Coin not found');
   const amt = Number(amount);
   if (!(amt > 0)) throw httpErr(400, 'Enter an amount');
-  const sell = side === 'sell';
-  const amountIn = new BN(Math.floor(amt * 10 ** (sell ? BASE_DECIMALS : QUOTE_DECIMALS)).toString());
-  const pool = await dbc.state.getPool(coin.pool);
-  if (!pool) throw httpErr(404, 'Pool not found');
-  const p = pool.poolState ?? pool;
-  if (p.isMigrated) throw httpErr(409, 'This coin graduated. Trade it on Meteora or Jupiter.');
-  const cfg = await getConfig();
-  const currentPoint = await getCurrentPoint(connection, cfg.activationType);
-  const quote = dbc.pool.swapQuote({
-    virtualPool: pool.poolState ? pool : { poolState: pool }, config: cfg, swapBaseForQuote: sell, amountIn,
-    slippageBps: Math.min(Math.max(Number(slippageBps) || 300, 10), 2000), currentPoint,
+  const p = await platform();
+  const amountRaw = Math.floor(amt * 10 ** (side === 'sell' ? BASE_DECIMALS : QUOTE_DECIMALS)).toString();
+  const tx = await LL.buildTrade(connection, {
+    owner: ownerPk, mint, poolId: coin.pool, side, amountRaw,
+    slippageBps: Math.min(Math.max(Number(slippageBps) || 500, 50), 3000), platformFeeRate: p.raw.feeRate,
   });
-  const tx = await dbc.pool.swap({
-    owner: ownerPk, amountIn, minimumAmountOut: quote.minimumAmountOut,
-    swapBaseForQuote: sell, pool: new PublicKey(coin.pool), referralTokenAccount: null, payer: ownerPk,
-  });
-  res.json({
-    tx: await finalize(tx, ownerPk),
-    expectedOut: toUi(quote.outputAmount, sell ? QUOTE_DECIMALS : BASE_DECIMALS),
-    minOut: toUi(quote.minimumAmountOut, sell ? QUOTE_DECIMALS : BASE_DECIMALS),
-  });
+  res.json({ txs: [b64(tx)] });
 }));
 
 // Lifeboat ticket: a memo signed by the holder, holding only a hash of their secret phrase.
@@ -253,14 +189,11 @@ app.post('/api/lifeboat/build', wrap(async (req, res) => {
   const ownerPk = pk(owner, 'wallet');
   if (!/^[0-9a-f]{64}$/.test(commitment || '')) throw httpErr(400, 'Bad commitment');
   const tx = new Transaction().add(new TransactionInstruction({
-    programId: MEMO_PROGRAM, keys: [{ pubkey: ownerPk, isSigner: true, isWritable: false }],
-    data: Buffer.from(LIFEBOAT_PREFIX + commitment, 'utf8'),
+    programId: MEMO_PROGRAM, keys: [{ pubkey: ownerPk, isSigner: true, isWritable: false }], data: Buffer.from(LIFEBOAT_PREFIX + commitment, 'utf8'),
   }));
-  res.json({ tx: await finalize(tx, ownerPk) });
+  res.json({ txs: [await finalizeLegacy(tx, ownerPk)] });
 }));
-app.get('/api/lifeboat/:wallet', (req, res) => {
-  res.json(db.tickets.filter((t) => t.wallet === req.params.wallet));
-});
+app.get('/api/lifeboat/:wallet', (req, res) => res.json(db.tickets.filter((t) => t.wallet === req.params.wallet)));
 
 // Anyone can top up the bounty with USDC.
 app.post('/api/bounty/fund/build', wrap(async (req, res) => {
@@ -268,104 +201,107 @@ app.post('/api/bounty/fund/build', wrap(async (req, res) => {
   const ownerPk = pk(owner, 'wallet');
   const amt = Math.floor(Number(amount) * 10 ** QUOTE_DECIMALS);
   if (!(amt > 0)) throw httpErr(400, 'Enter an amount');
-  const from = getAssociatedTokenAddressSync(USDC_MINT, ownerPk);
   const tx = new Transaction().add(
     createAssociatedTokenAccountIdempotentInstruction(ownerPk, TRIPWIRE_ATA, TRIPWIRE.address, USDC_MINT),
-    createTransferCheckedInstruction(from, USDC_MINT, TRIPWIRE_ATA, ownerPk, BigInt(amt), QUOTE_DECIMALS),
+    createTransferCheckedInstruction(getAssociatedTokenAddressSync(USDC_MINT, ownerPk), USDC_MINT, TRIPWIRE_ATA, ownerPk, BigInt(amt), QUOTE_DECIMALS),
   );
-  res.json({ tx: await finalize(tx, ownerPk) });
+  res.json({ txs: [await finalizeLegacy(tx, ownerPk)] });
 }));
 
-// Submit a signed transaction, then record what it did.
+// Creators claim their share of trading fees (USDC).
+app.get('/api/creator/:wallet', wrap(async (req, res) => {
+  res.json({ owedUsdc: await LL.creatorFeesOwed(connection, pk(req.params.wallet)) });
+}));
+app.post('/api/creator/claim/build', wrap(async (req, res) => {
+  const creator = pk(req.body?.owner, 'wallet');
+  res.json({ txs: [b64(await LL.buildClaimCreator(connection, { creator }))] });
+}));
+
+// Submit a signed transaction (legacy or v0), then record what it did.
+function decode(raw) {
+  try { const v = VersionedTransaction.deserialize(raw); const m = v.message;
+    return { signers: m.staticAccountKeys.slice(0, m.header.numRequiredSignatures).map((k) => k.toBase58()), memo: null, v };
+  } catch { const t = Transaction.from(raw); return { signers: t.signatures.map((s) => s.publicKey.toBase58()), t }; }
+}
 app.post('/api/send', wrap(async (req, res) => {
   const { tx, kind, mint, owner, commitment } = req.body || {};
   if (!tx) throw httpErr(400, 'Missing transaction');
   const raw = Buffer.from(tx, 'base64');
-  const sig = await connection.sendRawTransaction(raw, { skipPreflight: false, maxRetries: 3 });
-  const latest = await connection.getLatestBlockhash('confirmed');
-  const conf = await connection.confirmTransaction({ signature: sig, ...latest }, 'confirmed');
-  if (conf.value.err) throw httpErr(400, 'Transaction failed on-chain: ' + JSON.stringify(conf.value.err));
-  if (kind === 'launch' && db.pending[mint]) {
-    const decoded = Transaction.from(raw);
-    if (!decoded.signatures.some((s) => s.publicKey.toBase58() === mint)) throw httpErr(400, 'Mint mismatch');
+  const d = decode(raw);
+  if (kind === 'lifeboat') {
+    const t = Transaction.from(raw);
+    const memo = t.instructions.find((ix) => ix.programId.equals(MEMO_PROGRAM));
+    if (!memo || memo.data.toString('utf8') !== LIFEBOAT_PREFIX + commitment || !d.signers.includes(owner)) throw httpErr(400, 'Ticket mismatch');
+  }
+  const sig = await connection.sendRawTransaction(raw, { skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 3 });
+  const start = Date.now();
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 1500));
+    const { value } = await connection.getSignatureStatuses([sig]);
+    const s = value[0];
+    if (s?.err) throw httpErr(400, 'Transaction failed on-chain: ' + JSON.stringify(s.err));
+    if (s && (s.confirmationStatus === 'confirmed' || s.confirmationStatus === 'finalized')) break;
+    if (Date.now() - start > 75_000) throw httpErr(504, 'Not confirmed in time. Check your wallet history before trying again.');
+    if ((Date.now() - start) % 6000 < 1500) connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {});
+  }
+  if (kind === 'launch' && db.pending[mint] && d.signers.includes(mint)) {
     db.coins[mint] = { ...db.pending[mint], live: true, launchTx: sig };
     delete db.pending[mint];
     save();
   }
-  if (kind === 'lifeboat' && owner && commitment) {
-    const decoded = Transaction.from(raw);
-    const memo = decoded.instructions.find((ix) => ix.programId.equals(MEMO_PROGRAM));
-    const signedBy = decoded.signatures.some((s) => s.publicKey.toBase58() === owner && s.signature);
-    if (!memo || memo.data.toString('utf8') !== LIFEBOAT_PREFIX + commitment || !signedBy) throw httpErr(400, 'Ticket mismatch');
-    db.tickets.push({ wallet: owner, commitment, tx: sig, at: Date.now() });
-    save();
-  }
-  if (kind === 'config') await registerConfig(req.body.config);
+  if (kind === 'lifeboat') { db.tickets.push({ wallet: owner, commitment, tx: sig, at: Date.now() }); save(); }
+  if (kind === 'platform') await platform(true);
   poolCache.delete(mint);
   res.json({ signature: sig });
 }));
 
-// ---------- Admin (platform wallet signs everything; server holds no keys) ----------
+// ---------- admin (platform wallet signs everything; the server holds no keys) ----------
 function requireAdmin(wallet) {
   if (!ADMIN_WALLET) throw httpErr(503, 'Set ADMIN_WALLET on the server first.');
   if (pk(wallet).toBase58() !== ADMIN_WALLET.toBase58()) throw httpErr(403, 'Not the admin wallet');
   return ADMIN_WALLET;
 }
-app.post('/api/admin/config/build', wrap(async (req, res) => {
-  const admin = requireAdmin(req.body?.admin);
-  if (db.configKey) throw httpErr(409, 'Config already set: ' + db.configKey);
-  const config = Keypair.generate();
-  const tx = await dbc.partner.createConfig({
-    config: config.publicKey, feeClaimer: admin, leftoverReceiver: admin, payer: admin,
-    quoteMint: USDC_MINT, ...canaryCurve(),
+app.get('/api/admin/info', wrap(async (_req, res) => {
+  const p = await LL.readPlatform(connection, ADMIN_WALLET, true);
+  const cfg = await LL.findUsdcConfig(connection);
+  let cpmm = [];
+  try { cpmm = await LL.cpmmConfigs(); } catch (e) { console.warn('cpmm configs', e.message); }
+  res.json({
+    platform: p ? { id: p.id, exists: p.exists, feeRate: p.feeRate, creatorFeeRate: p.creatorFeeRate, unclaimedUsdc: p.unclaimedUsdc } : null,
+    usdcConfig: cfg ? { id: cfg.id.toBase58(), index: cfg.index, tradeFeeRate: Number(cfg.info.tradeFeeRate.toString()), minFundRaisingUsdc: Number(cfg.info.minFundRaisingB.toString()) / 1e6 } : null,
+    cpmm, fees: LL.FEES, lp: LL.LP_SCALE, raiseUsdc: LL.RAISE_USDC,
   });
-  res.json({ tx: await finalize(tx, admin, [config]), config: config.publicKey.toBase58() });
 }));
-async function registerConfig(address) {
-  const cfg = await dbc.state.getPoolConfig(address);
-  if (!cfg) throw httpErr(400, 'Config not found on-chain');
-  if (!ADMIN_WALLET || !cfg.feeClaimer.equals(ADMIN_WALLET)) throw httpErr(403, 'Config fee claimer is not the admin');
-  if (!cfg.quoteMint.equals(USDC_MINT)) throw httpErr(400, 'Config is not USDC-quoted');
-  db.configKey = address;
-  configCache = null;
-  save();
-}
-
-// Feed the canary: claim a share of platform fees straight into the tripwire's USDC account.
+app.post('/api/admin/platform/build', wrap(async (req, res) => {
+  const admin = requireAdmin(req.body?.admin);
+  const existing = await LL.readPlatform(connection, admin, true);
+  if (existing?.exists) throw httpErr(409, 'Platform already exists: ' + existing.id);
+  const cpConfigId = pk(req.body?.cpConfigId, 'CPMM config');
+  const web = PUBLIC_URL || baseUrl(req);
+  const { transaction, platformId } = await LL.buildCreatePlatform(connection, { admin, cpConfigId, web, img: `${web}/qanary-pfp.png` });
+  res.json({ txs: [b64(transaction)], platformId });
+}));
+app.post('/api/admin/claim/build', wrap(async (req, res) => {
+  const admin = requireAdmin(req.body?.admin);
+  const p = await platform(true);
+  if (!p) throw httpErr(404, 'No platform yet');
+  res.json({ txs: [b64(await LL.buildClaimPlatform(connection, { admin, platformId: p.id }))] });
+}));
+// Feed the canary: move USDC from the admin wallet into the tripwire's USDC account.
 app.post('/api/admin/feed/build', wrap(async (req, res) => {
   const admin = requireAdmin(req.body?.admin);
-  const share = Math.min(Math.max(Number(req.body?.percent) || 25, 1), 100) / 100;
-  const txs = [];
-  let total = 0;
-  for (const c of Object.values(db.coins).filter((x) => x.live)) {
-    const pool = await dbc.state.getPool(c.pool);
-    const p = pool?.poolState ?? pool;
-    if (!p || p.partnerQuoteFee.isZero()) continue;
-    const amt = new BN(Math.floor(Number(p.partnerQuoteFee.toString()) * share).toString());
-    if (amt.isZero()) continue;
-    total += toUi(amt, QUOTE_DECIMALS);
-    const tx = await dbc.partner.claimPartnerTradingFee({
-      pool: new PublicKey(c.pool), feeClaimer: admin, payer: admin,
-      maxBaseAmount: new BN(0), maxQuoteAmount: amt, receiver: TRIPWIRE.address,
-    });
-    txs.push(await finalize(tx, admin));
-  }
-  res.json({ txs, totalUsdc: total });
+  const amt = Math.floor(Number(req.body?.amount) * 10 ** QUOTE_DECIMALS);
+  if (!(amt > 0)) throw httpErr(400, 'Enter an amount');
+  const tx = new Transaction().add(
+    createAssociatedTokenAccountIdempotentInstruction(admin, TRIPWIRE_ATA, TRIPWIRE.address, USDC_MINT),
+    createTransferCheckedInstruction(getAssociatedTokenAddressSync(USDC_MINT, admin), USDC_MINT, TRIPWIRE_ATA, admin, BigInt(amt), QUOTE_DECIMALS),
+  );
+  res.json({ txs: [await finalizeLegacy(tx, admin)] });
 }));
 
-app.get('/api/admin/fees', wrap(async (_req, res) => {
-  let partner = 0;
-  for (const c of Object.values(db.coins).filter((x) => x.live)) {
-    const pool = await dbc.state.getPool(c.pool);
-    const p = pool?.poolState ?? pool;
-    if (p) partner += toUi(p.partnerQuoteFee, QUOTE_DECIMALS);
-  }
-  res.json({ unclaimedPartnerUsdc: partner });
-}));
-
-// ---------- Frontend ----------
+// ---------- frontend ----------
 const dist = path.join(__dirname, '..', 'dist');
 app.use(express.static(dist, { index: false, maxAge: '1h' }));
 app.get(/^\/(?!api|meta|media).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 
-app.listen(PORT, () => console.log(`Canary on :${PORT} · tripwire ${TRIPWIRE.address.toBase58()}`));
+app.listen(PORT, () => console.log(`Qanary on :${PORT} · tripwire ${TRIPWIRE.address.toBase58()}`));

@@ -142,7 +142,7 @@ export default function Home() {
           ['Is this real quantum protection?', 'It protects the parts we control: no mint keys, locked liquidity, and USDC pairs. Your own wallet still uses normal Solana keys. The canary is an early warning, not a force field.'],
           ['Who controls the bounty wallet?', 'Nobody. Its address was generated from a public phrase, so no private key was ever created. Anyone can check this on the canary page.'],
           ['What happens if the alarm rings?', 'Launching and trading on Qanary pause, so stolen coins can’t be dumped into USDC here. Holders then use their lifeboat phrase to prove what’s theirs.'],
-          ['What does it cost?', 'Launching is free apart from Solana network fees. Each trade on the curve has a 1% fee in USDC: 0.4% to the coin’s creator, 0.4% to Qanary (part of which grows the bounty) and 0.2% to Meteora, which runs the pools.'],
+          ['What does it cost?', 'Launching is free apart from Solana network fees. Each trade on the curve pays 0.5% to the coin’s creator and 0.75% to Qanary (part of which grows the bounty), plus Raydium’s own small trading fee. Everything is priced in USDC.'],
         ].map(([qq, a]) => (
           <details key={qq} className="sticker"><summary>{qq}</summary><p>{a}</p></details>
         ))}

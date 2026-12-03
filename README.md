@@ -5,7 +5,7 @@ A USDC-paired memecoin launchpad on Solana with a live **quantum tripwire**.
 - **Tripwire.** `DChDfNxKwq9yw1dN3Un7m6hp18Xwv88J9tM8iKztgoUZ` is an Ed25519 point made by hashing the public seed `CANARY/TRIPWIRE/v1/` + counter. Nobody chose a secret key for it, so it can only be signed for by breaking Ed25519 (what a large quantum computer would do). It holds a USDC bounty fed by platform fees. Reproduce it with `node scripts/verify-tripwire.mjs`.
 - **Circuit breaker.** The server watches every transaction touching the tripwire. Any transaction *signed* by it trips the alarm, and launching and trading through Canary stop.
 - **Lifeboat.** Holders register `SHA-256("canary-lifeboat-v1|<wallet>|<12-word phrase>")` on-chain via a memo. After a trip, revealing the phrase proves ownership even if the wallet key was cracked.
-- **Launches** use Meteora's Dynamic Bonding Curve: USDC quote, $4K → $40K market cap (≈$9.6K raised), 1% fee split 50/50 creator/platform, immutable token authorities, and 100% of graduated DAMM v2 liquidity permanently locked.
+- **Launches** run on Raydium LaunchLab: USDC quote, $4K → $40K market cap (about $9.6K raised), 0.75% platform + 0.5% creator fee (plus Raydium’s), graduates to a Raydium CPMM pool with 90% of LP burned and 10% locked as the platform fee position.
 
 ## Run
 

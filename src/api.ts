@@ -1,4 +1,4 @@
-import { Transaction } from '@solana/web3.js';
+import { Transaction, VersionedTransaction } from '@solana/web3.js';
 import { Buffer } from 'buffer';
 
 export type State = {
@@ -10,7 +10,7 @@ export type State = {
 export type Coin = {
   mint: string; pool: string; creator: string; name: string; symbol: string; description: string;
   image: string; twitter?: string; createdAt: number; launchTx?: string;
-  price?: number; marketCap?: number; raised?: number; progress?: number; migrated?: boolean; volume?: number;
+  price?: number; marketCap?: number; raised?: number; target?: number; progress?: number; migrated?: boolean;
 };
 
 export async function api<T = any>(path: string, body?: unknown): Promise<T> {
@@ -22,12 +22,21 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
   return data as T;
 }
 
-type Signer = (tx: Transaction) => Promise<Transaction>;
-export async function signAndSend(b64: string, signTransaction: Signer, extra: Record<string, unknown> = {}) {
-  const tx = Transaction.from(Buffer.from(b64, 'base64'));
-  const signed = await signTransaction(tx);
-  const raw = signed.serialize({ requireAllSignatures: true }).toString('base64');
-  return api<{ signature: string }>('/api/send', { tx: raw, ...extra });
+type AnyTx = Transaction | VersionedTransaction;
+type Signer = <T extends AnyTx>(tx: T) => Promise<T>;
+/** Signs and sends each transaction in order (the server builds them; the wallet only signs). */
+export async function signAndSend(b64s: string | string[], signTransaction: Signer, extra: Record<string, unknown> = {}) {
+  const list = Array.isArray(b64s) ? b64s : [b64s];
+  let last: { signature: string } = { signature: '' };
+  for (const b of list) {
+    const buf = Buffer.from(b, 'base64');
+    let tx: AnyTx;
+    try { tx = VersionedTransaction.deserialize(buf); } catch { tx = Transaction.from(buf); }
+    const signed = await signTransaction(tx);
+    const raw = Buffer.from(signed.serialize()).toString('base64');
+    last = await api<{ signature: string }>('/api/send', { tx: raw, ...extra });
+  }
+  return last;
 }
 
 export const usd = (n?: number, digits = 0) =>

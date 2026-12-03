@@ -42,7 +42,7 @@ export default function Lifeboat() {
     try {
       const commitment = commitmentFor(wallet, phrase);
       const b = await api('/api/lifeboat/build', { owner: wallet, commitment });
-      const r = await signAndSend(b.tx, signTransaction, { kind: 'lifeboat', owner: wallet, commitment });
+      const r = await signAndSend(b.txs, signTransaction, { kind: 'lifeboat', owner: wallet, commitment });
       setMsg('Done! Your seat on the lifeboat is saved.');
       setTickets([...tickets, { wallet, commitment, tx: r.signature, at: Date.now() }]);
       setPhrase(''); setSaved(false);

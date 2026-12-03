@@ -31,7 +31,7 @@ export default function Bounty() {
     setBusy(true); setMsg('');
     try {
       const b = await api('/api/bounty/fund/build', { owner: publicKey.toBase58(), amount });
-      await signAndSend(b.tx, signTransaction, { kind: 'fund' });
+      await signAndSend(b.txs, signTransaction, { kind: 'fund' });
       setMsg('Thank you! The bounty just got bigger.'); setAmount(''); refresh();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }

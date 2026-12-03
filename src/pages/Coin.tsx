@@ -17,6 +17,15 @@ export default function CoinPage() {
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [owed, setOwed] = useState<number | null>(null);
+  const isCreator = !!publicKey && !!coin && publicKey.toBase58() === coin.creator;
+  useEffect(() => { if (isCreator) api(`/api/creator/${publicKey!.toBase58()}`).then((r) => setOwed(r.owedUsdc)).catch(() => {}); }, [isCreator]);
+  async function claim() {
+    if (!publicKey || !signTransaction) return;
+    setBusy(true); setMsg('');
+    try { const b = await api('/api/creator/claim/build', { owner: publicKey.toBase58() }); await signAndSend(b.txs, signTransaction, { kind: 'claim' }); setMsg('Creator fees claimed.'); setOwed(0); }
+    catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
+  }
 
   const load = () => api<Coin>(`/api/coins/${mint}`).then(setCoin).catch((e) => setErr(e.message));
   useEffect(() => { load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [mint]);
@@ -26,7 +35,7 @@ export default function CoinPage() {
     setBusy(true); setMsg('');
     try {
       const b = await api('/api/swap/build', { owner: publicKey.toBase58(), mint, side, amount });
-      await signAndSend(b.tx, signTransaction, { kind: 'swap', mint });
+      await signAndSend(b.txs, signTransaction, { kind: 'swap', mint });
       setMsg(side === 'buy' ? `Bought about ${Math.round(b.expectedOut).toLocaleString()} $${coin?.symbol}` : `Sold for about ${usd(b.expectedOut, 2)}`);
       setAmount(''); load();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
@@ -56,11 +65,11 @@ export default function CoinPage() {
           <div className="stat sticker"><span>Market cap</span><b>{usd(coin.marketCap)}</b></div>
           <div className="stat sticker"><span>Price</span><b>${(coin.price || 0).toPrecision(3)}</b></div>
           <div className="stat sticker"><span>USDC in pool</span><b>{usd(coin.raised)}</b></div>
-          <div className="stat sticker"><span>Volume</span><b>{usd(coin.volume)}</b></div>
+          <div className="stat sticker"><span>USDC to graduate</span><b>{usd(coin.target)}</b></div>
         </div>
         <div className="curve sticker">
           <div className="row between small" style={{ marginBottom: 8 }}>
-            <b>{coin.migrated ? 'Graduated to Meteora' : `${pct}% of the way to graduation`}</b>
+            <b>{coin.migrated ? 'Graduated to Raydium' : `${pct}% of the way to graduation`}</b>
             <span className="muted">{coin.migrated ? 'liquidity locked forever' : 'graduates at $40K market cap'}</span>
           </div>
           <Progress value={pct / 100} big />
@@ -68,6 +77,12 @@ export default function CoinPage() {
         <div className="chart sticker">
           <iframe title="chart" src={`https://dexscreener.com/solana/${coin.pool}?embed=1&theme=light&info=0&trades=0`} />
         </div>
+        {isCreator && (
+          <div className="sticker" style={{ padding: 14, marginTop: 16 }}>
+            <b>You created this coin.</b> <span className="muted small">Unclaimed creator fees across your coins: {usd(owed ?? 0, 2)} USDC</span>
+            <div style={{ marginTop: 8 }}><button className="btn" disabled={busy || !owed} onClick={claim}>Claim creator fees</button></div>
+          </div>
+        )}
         <div className="safety sticker">
           <h3>Safety checks, all built in</h3>
           <ul className="checks">
@@ -85,7 +100,7 @@ export default function CoinPage() {
           <div className="tripped-box">The alarm has gone off, so trading is paused. <Link to="/lifeboat">Go to the lifeboat →</Link></div>
         ) : coin.migrated ? (
           <div>
-            <p>This coin graduated and now trades on Meteora.</p>
+            <p>This coin graduated and now trades on Raydium.</p>
             <a className="btn primary full" href={`https://jup.ag/swap/USDC-${coin.mint}`} target="_blank" rel="noreferrer">Trade on Jupiter →</a>
           </div>
         ) : (
@@ -101,7 +116,7 @@ export default function CoinPage() {
               {busy ? 'Confirm in your wallet…' : !publicKey ? 'Connect wallet' : side === 'buy' ? `Buy $${coin.symbol}` : `Sell $${coin.symbol}`}
             </button>
             {msg && <p className={msg.startsWith('Bought') || msg.startsWith('Sold') ? 'small ok-text' : 'small msg'} style={{ marginTop: 10 }}>{msg}</p>}
-            <p className="small muted" style={{ marginTop: 12 }}>1% fee per trade: 0.4% to the creator, 0.4% to Qanary (part of which grows the bounty), 0.2% to Meteora.</p>
+            <p className="small muted" style={{ marginTop: 12 }}>Fees per trade: 0.5% to the creator, 0.75% to Qanary (part of which grows the bounty), plus Raydium's fee.</p>
             <p className="small"><Link to="/lifeboat">Saved your lifeboat phrase yet?</Link></p>
           </>
         )}

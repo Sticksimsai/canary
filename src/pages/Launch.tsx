@@ -4,6 +4,9 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, signAndSend } from '../api';
 import { useCanary } from '../main';
+import { Progress } from './Home';
+
+const EXAMPLE = { name: 'Qanary Bird', symbol: 'QBIRD', description: 'the little bird that sings while your coins are safe. no mint key, liquidity locked, paired with USDC.', image: '/qanary-pfp.png' };
 
 export default function Launch() {
   const { state } = useCanary();
@@ -36,7 +39,7 @@ export default function Launch() {
     try {
       const b = await api('/api/launch/build', { creator: publicKey.toBase58(), ...f, image });
       setBusy('confirm in your wallet…');
-      await signAndSend(b.tx, signTransaction, { kind: 'launch', mint: b.mint });
+      await signAndSend(b.txs, signTransaction, { kind: 'launch', mint: b.mint });
       nav(`/coin/${b.mint}`);
     } catch (e: any) { setErr(e.message); } finally { setBusy(''); }
   }
@@ -44,49 +47,80 @@ export default function Launch() {
   if (state?.tripped) return <div className="tripped-box">The alarm has gone off, so launches are closed.</div>;
   const closed = state && !state.configKey;
   const ready = !!image && !!f.name && !!f.symbol;
+  const typed = !!(f.name || f.symbol || preview);
+  const show = {
+    name: f.name || (typed ? 'your coin' : EXAMPLE.name),
+    symbol: f.symbol || (typed ? 'TICKER' : EXAMPLE.symbol),
+    description: f.description || (typed ? '' : EXAMPLE.description),
+    image: preview || (typed ? '' : EXAMPLE.image),
+  };
 
   return (
-    <div className="pump-form">
-      <Link to="/" className="back">[go back]</Link>
-      <h1 className="pump-title">launch a new coin</h1>
-      {closed && <div className="note sticker">Launches open very soon.</div>}
+    <div className="launch-wrap">
+      <div className="pump-form">
+        <Link to="/" className="back">[go back]</Link>
+        <h1 className="pump-title">launch a new coin</h1>
+        {closed && <div className="note sticker">Launches open very soon.</div>}
 
-      <label className="pf">name
-        <input value={f.name} maxLength={32} onChange={set('name')} placeholder="" />
-      </label>
-      <label className="pf">ticker
-        <div className="ticker-input"><span>$</span><input value={f.symbol} maxLength={10} onChange={(e) => setF({ ...f, symbol: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })} /></div>
-      </label>
-      <label className="pf">description
-        <textarea value={f.description} maxLength={500} rows={3} onChange={set('description')} />
-      </label>
-      <label className="pf">image
-        <div className={preview ? 'pf-drop has' : 'pf-drop'} onClick={() => document.getElementById('file')?.click()}
-          onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}>
-          {preview ? <img src={preview} alt="" /> : <span>drag an image here, or <u>choose a file</u><br /><small>png, jpg, gif or webp · max 4mb</small></span>}
-        </div>
-        <input id="file" type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-      </label>
-
-      <button className="more" onClick={() => setMore(!more)}>{more ? 'hide more options ↑' : 'show more options ↓'}</button>
-      {more && (
-        <label className="pf">x link <span className="muted">(optional)</span>
-          <input value={f.twitter} onChange={set('twitter')} placeholder="https://x.com/…" />
+        <label className="pf">name
+          <input value={f.name} maxLength={32} onChange={set('name')} placeholder="Qanary Bird" />
         </label>
-      )}
+        <label className="pf">ticker
+          <div className="ticker-input"><span>$</span><input value={f.symbol} maxLength={10} placeholder="QBIRD" onChange={(e) => setF({ ...f, symbol: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })} /></div>
+        </label>
+        <label className="pf">description
+          <textarea value={f.description} maxLength={500} rows={3} onChange={set('description')} placeholder="what's the story?" />
+        </label>
+        <label className="pf">image
+          <div className={preview ? 'pf-drop has' : 'pf-drop'} onClick={() => document.getElementById('file')?.click()}
+            onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}>
+            {preview ? <img src={preview} alt="" /> : <span>drag an image here, or <u>choose a file</u><br /><small>png, jpg, gif or webp · max 4mb</small></span>}
+          </div>
+          <input id="file" type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+        </label>
 
-      <p className="pf-tip">tip: coin data can't be changed after launch</p>
-      <button className="btn primary full pf-go" disabled={!!busy || !!closed || !ready} onClick={launch}>
-        {busy || (!publicKey ? 'connect wallet' : 'launch coin')}
-      </button>
-      {err && <p className="msg">{err}</p>}
+        <button className="more" onClick={() => setMore(!more)}>{more ? 'hide more options ↑' : 'show more options ↓'}</button>
+        {more && (
+          <label className="pf">x link <span className="muted">(optional)</span>
+            <input value={f.twitter} onChange={set('twitter')} placeholder="https://x.com/…" />
+          </label>
+        )}
 
-      <div className="pf-facts">
-        <div><b>free</b><span>just Solana network fees</span></div>
-        <div><b>$4K → $40K</b><span>graduates to Meteora</span></div>
-        <div><b>0.4%</b><span>of every trade goes to you</span></div>
+        <p className="pf-tip">tip: coin data can't be changed after launch</p>
+        <button className="btn primary full pf-go" disabled={!!busy || !!closed || !ready} onClick={launch}>
+          {busy || (!publicKey ? 'connect wallet' : 'launch coin')}
+        </button>
+        {err && <p className="msg">{err}</p>}
+        <p className="small muted pf-foot">Free to launch, just Solana network fees. You earn 0.5% of every trade on your coin.</p>
       </div>
-      <p className="small muted pf-foot">Every coin: no mint key, paired with USDC, liquidity locked forever, watched by <Link to="/canary">the canary</Link>.</p>
+
+      <aside className="launch-side">
+        <div className="side-label">{typed ? 'live preview' : 'example'}</div>
+        <div className="preview-card sticker">
+          <div className="pc-top">
+            <div className="pc-img">{show.image ? <img src={show.image} alt="" /> : <span>image</span>}</div>
+            <div className="pc-info">
+              <div className="by">created by you · just now</div>
+              <div className="mcap">market cap: $4,000</div>
+              <div className="nm"><b>{show.name}</b> <span className="mono">(${show.symbol})</span></div>
+              {show.description && <p className="desc">{show.description}</p>}
+            </div>
+          </div>
+          <Progress value={0.03} />
+          <div className="pc-tags"><span>USDC pair</span><span>no mint key</span><span>LP locked</span><span>canary-watched</span></div>
+        </div>
+
+        <div className="side-label">how it works</div>
+        <div className="how-card sticker">
+          <video src="/video/how-loop.mp4" poster="/video/how-loop.jpg" autoPlay muted loop playsInline />
+          <ol className="how-steps">
+            <li><b>Launch</b><span>Your coin starts at a $4K market cap, priced in USDC.</span></li>
+            <li><b>Trade</b><span>People buy and sell on the curve. You earn 0.5% of every trade.</span></li>
+            <li><b>Graduate</b><span>At $40K it moves to Raydium. Liquidity is locked forever.</span></li>
+            <li><b>Watched</b><span>The canary guards every coin. <Link to="/canary">How?</Link></span></li>
+          </ol>
+        </div>
+      </aside>
     </div>
   );
 }
