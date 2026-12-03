@@ -214,6 +214,13 @@ app.post('/api/launch/build', wrap(async (req, res) => {
   const dev = Number(devBuy) || 0;
   if (dev < 0 || dev > LL.RAISE_USDC) throw httpErr(400, `Dev buy must be between 0 and ${LL.RAISE_USDC} USDC`);
   const devBuyRaw = Math.floor(dev * 10 ** QUOTE_DECIMALS);
+  if (devBuyRaw > 0) {
+    // A dev buy is paid in USDC from the launching wallet. Check first, so the error is one a person can act on.
+    const have = await connection.getTokenAccountBalance(getAssociatedTokenAddressSync(USDC_MINT, pk(creator, 'creator'))).then((b) => Number(b.value.amount)).catch(() => 0);
+    if (have < devBuyRaw) throw httpErr(400, have === 0
+      ? `This wallet has no USDC. A dev buy is paid in USDC, so add at least ${dev} USDC to it, or set the dev buy to None.`
+      : `This wallet has ${(have / 10 ** QUOTE_DECIMALS).toFixed(2)} USDC, which is less than the ${dev} USDC dev buy. Add USDC or lower the dev buy.`);
+  }
   const creatorPk = pk(creator, 'wallet');
   if (!name || name.length > 32) throw httpErr(400, 'Name is required (max 32 characters)');
   if (!symbol || !/^[A-Za-z0-9]{1,10}$/.test(symbol)) throw httpErr(400, 'Ticker: 1–10 letters or numbers');
@@ -224,7 +231,11 @@ app.post('/api/launch/build', wrap(async (req, res) => {
   const built = await LL.buildLaunch(connection, {
     creator: creatorPk, platformId: p.id, platformFeeRate: p.raw.feeRate, name: draft.name, symbol: draft.symbol,
     uri: `${baseUrl(req)}/meta/${mint}.json`, pair, devBuyRaw,
-  }).catch((e) => { throw httpErr(400, 'Could not build launch: ' + e.message); });
+  }).catch((e) => {
+    const m = String(e.message || e);
+    if (/buy token accounts|mintB/.test(m)) throw httpErr(400, 'This wallet has no USDC for the dev buy. Add USDC to it, or set the dev buy to None.');
+    throw httpErr(400, 'Could not build launch: ' + m.slice(0, 200));
+  });
   db.pending[mint] = { mint, pool: built.poolId, creator: creatorPk.toBase58(), ...draft, createdAt: Date.now() };
   save();
   res.json({ txs: built.transactions.map(b64), mint: built.mint, pool: built.poolId });

@@ -971,3 +971,5 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
   .w2-join svg { width: 12px; height: 34px; transform: rotate(90deg) scaleX(2.6); }
   .w2-look { min-height: 0; }
 }
+.dev-bal { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
+.dev-bal.bad { color: #ffb3b9; }

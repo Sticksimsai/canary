@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
@@ -20,6 +20,16 @@ export default function Launch() {
   const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
+  // The connected wallet's USDC, so a dev buy it cannot afford is caught before signing.
+  const [usdcBal, setUsdcBal] = useState<number | null>(null);
+  useEffect(() => {
+    setUsdcBal(null);
+    if (!publicKey) return;
+    let live = true;
+    const load = () => api<{ usdc: number }>(`/api/disposable/${publicKey.toBase58()}`).then((b) => live && setUsdcBal(b.usdc)).catch(() => {});
+    load(); const t = setInterval(load, 20_000);
+    return () => { live = false; clearInterval(t); };
+  }, [publicKey?.toBase58()]);
   const set = (k: keyof typeof f) => (e: any) => setF({ ...f, [k]: e.target.value });
 
   async function onFile(file?: File) {
@@ -53,6 +63,7 @@ export default function Launch() {
   const show = { name: f.name || 'your coin', symbol: f.symbol || 'TICKER', description: '', image: preview };
   const dev = Number(f.devBuy) || 0;
   const xOk = !f.twitter || /^(https?:\/\/)?(www\.)?(x|twitter)\.com\/.+/i.test(f.twitter.trim());
+  const short$ = usdcBal !== null && dev > usdcBal; // dev buy is bigger than the wallet's USDC
   const missing = [!f.name && 'a name', !f.symbol && 'a ticker', !image && 'an image'].filter(Boolean) as string[];
 
   return (
@@ -101,6 +112,11 @@ export default function Launch() {
             ))}
           </div>
           <div className="ticker-input"><input inputMode="decimal" value={f.devBuy} placeholder="0" onChange={(e) => setF({ ...f, devBuy: e.target.value.replace(/[^0-9.]/g, '') })} /><span>USDC</span></div>
+          {publicKey && usdcBal !== null && (
+            <p className={short$ ? 'dev-bal bad' : 'dev-bal'}>
+              {short$ ? `Your wallet has ${usdcBal.toFixed(2)} USDC, not enough for this dev buy. Add USDC or lower it.` : `Your wallet has ${usdcBal.toFixed(2)} USDC. The dev buy is paid in USDC.`}
+            </p>
+          )}
           <div className="dev-est">
             {dev > 0
               ? <><div><span>You get about</span><b>{(devTokens(dev) / 1e6).toFixed(1)}M ${f.symbol || 'TICKER'}</b></div><div><span>Share of supply</span><b>{(devTokens(dev) / 1e7).toFixed(2)}%</b></div><div><span>Market cap after</span><b>${Math.round(4000 * Math.pow(1 + (dev * 0.985) / 4444, 2)).toLocaleString()}</b></div></>
@@ -116,8 +132,8 @@ export default function Launch() {
             <li><span>Cost</span><b>{dev > 0 ? `$${dev.toLocaleString()} USDC dev buy + network fees` : 'Network fees only'}</b></li>
             <li><span>You earn</span><b>0.5% of every trade</b></li>
           </ul>
-          <button className="btn primary full pf-go" disabled={!!busy || !!closed || (!!publicKey && (!ready || !xOk))} onClick={launch}>
-            {busy || (!publicKey ? 'Connect wallet' : !ready ? `Add ${missing.join(', ')}` : 'Launch coin')}
+          <button className="btn primary full pf-go" disabled={!!busy || !!closed || (!!publicKey && (!ready || !xOk || short$))} onClick={launch}>
+            {busy || (!publicKey ? 'Connect wallet' : !ready ? `Add ${missing.join(', ')}` : short$ ? 'Not enough USDC for the dev buy' : 'Launch coin')}
           </button>
           {err && <p className="msg">{err}</p>}
         </section>
