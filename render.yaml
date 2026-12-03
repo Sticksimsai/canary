@@ -26,6 +26,6 @@ services:
       - key: RPC_URL
         sync: false
       - key: PUBLIC_URL
-        value: https://qanary.fun
+        value: https://qpad.now
       - key: ADMIN_WALLET
         sync: false
