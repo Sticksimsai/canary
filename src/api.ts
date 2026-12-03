@@ -10,7 +10,7 @@ export type State = {
 export type Coin = {
   mint: string; pool: string; creator: string; name: string; symbol: string; description: string;
   image: string; twitter?: string; createdAt: number; launchTx?: string;
-  price?: number; marketCap?: number; raised?: number; target?: number; progress?: number; migrated?: boolean;
+  price?: number; marketCap?: number; supply?: number; raised?: number; target?: number; progress?: number; migrated?: boolean;
 };
 
 export async function api<T = any>(path: string, body?: unknown): Promise<T> {

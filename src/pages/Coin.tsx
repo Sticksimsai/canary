@@ -5,6 +5,7 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, Coin, signAndSend, usd, short, solscan } from '../api';
 import { useCanary } from '../main';
 import { Progress } from './Home';
+import CoinActivity from './CoinActivity';
 
 export default function CoinPage() {
   const { mint = '' } = useParams();
@@ -73,10 +74,9 @@ export default function CoinPage() {
             <span className="muted">{coin.migrated ? 'liquidity locked forever' : 'graduates at $40K market cap'}</span>
           </div>
           <Progress value={pct / 100} big />
+          <div className="row between small" style={{ marginTop: 8 }}><span><b className="mono">{usd(coin.raised, 2)}</b> USDC funded</span><span className="muted">of {usd(coin.target)} to graduate</span></div>
         </div>
-        <div className="chart sticker">
-          <iframe title="chart" src={`https://dexscreener.com/solana/${coin.pool}?embed=1&theme=light&info=0&trades=0`} />
-        </div>
+        <CoinActivity mint={coin.mint} supply={coin.supply || 1e9} marketCap={coin.marketCap} symbol={coin.symbol} />
         {isCreator && (
           <div className="sticker" style={{ padding: 14, marginTop: 16 }}>
             <b>You created this coin.</b> <span className="muted small">Unclaimed creator fees across your coins: {usd(owed ?? 0, 2)} USDC</span>

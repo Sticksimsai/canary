@@ -68,7 +68,7 @@ export default function Launch() {
         <label className="pf">ticker
           <div className="ticker-input"><span>$</span><input value={f.symbol} maxLength={10} placeholder="QBIRD" onChange={(e) => setF({ ...f, symbol: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })} /></div>
         </label>
-        <label className="pf">description
+        <label className="pf"><span className="pf-l">description <em>optional</em></span>
           <textarea value={f.description} maxLength={500} rows={3} onChange={set('description')} placeholder="what's the story?" />
         </label>
         <label className="pf">image
@@ -81,9 +81,15 @@ export default function Launch() {
 
         <button className="more" onClick={() => setMore(!more)}>{more ? 'hide more options ↑' : 'show more options ↓'}</button>
         {more && (
-          <label className="pf">x link <span className="muted">(optional)</span>
-            <input value={f.twitter} onChange={set('twitter')} placeholder="https://x.com/…" />
-          </label>
+          <>
+            <label className="pf"><span className="pf-l">x link <em>optional</em></span>
+              <input value={f.twitter} onChange={set('twitter')} placeholder="https://x.com/yourcoin" />
+            </label>
+            <label className="pf"><span className="pf-l">website <em>set for you</em></span>
+              <div className="locked-field"><span className="mono">qanary.fun/coin/&lt;your coin&gt;</span><span className="lock">locked</span></div>
+              <small className="pf-help">Every coin's website points to its own page on Qanary, so links can't be swapped for scam sites.</small>
+            </label>
+          </>
         )}
 
         <p className="pf-tip">tip: coin data can't be changed after launch</p>

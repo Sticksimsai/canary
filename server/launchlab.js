@@ -79,7 +79,7 @@ export async function readPool(connection, poolId) {
   const raised = Number(p.realB) / dB, target = Number(p.totalFundRaisingB) / dB;
   return {
     status: p.status, mint: p.mintA.toBase58(), mintB: p.mintB.toBase58(), creator: p.creator.toBase58(), platformId: p.platformId.toBase58(),
-    price, marketCap: price * supply, raised, target, progress: Math.min(1, raised / target), migrated: p.status !== 0,
+    price, marketCap: price * supply, supply, raised, target, progress: Math.min(1, raised / target), migrated: p.status !== 0, vaultA: p.vaultA.toBase58(),
   };
 }
 
@@ -151,4 +151,54 @@ export async function cpmmConfigs() {
   const r = await fetch('https://api-v3.raydium.io/main/cpmm-config', { headers: { accept: 'application/json' } });
   const j = await r.json();
   return (j.data || []).map((c) => ({ id: c.id, index: c.index, tradeFeeRate: c.tradeFeeRate }));
+}
+
+// ---------- trades, candles, holders (Raydium's launch history API, falling back to RPC) ----------
+const HIST = 'https://launch-history-v1.raydium.io';
+async function getJson(u, ms = 8000) {
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(u, { signal: ac.signal, headers: { accept: 'application/json' } }); if (!r.ok) throw new Error(String(r.status)); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+export async function apiTrades(poolId) {
+  try {
+    const j = await getJson(`${HIST}/trade?poolId=${poolId}&limit=60`);
+    const rows = j?.data?.rows;
+    if (!Array.isArray(rows)) return null;
+    return rows.map((r) => ({ t: r.blockTime * 1000, side: r.side === 'buy' ? 'buy' : 'sell', usdc: Number(r.amountB), tokens: Number(r.amountA), owner: r.owner, sig: r.txid }));
+  } catch { return null; }
+}
+export async function apiCandles(poolId, interval = '1m') {
+  try {
+    const j = await getJson(`${HIST}/kline?poolId=${poolId}&interval=${interval}&limit=120`);
+    const rows = j?.data?.rows;
+    if (!Array.isArray(rows)) return null;
+    return rows.map((r) => ({ t: r.t * (r.t < 1e12 ? 1000 : 1), o: Number(r.o ?? r.c), h: Number(r.h ?? r.c), l: Number(r.l ?? r.c), c: Number(r.c) }));
+  } catch { return null; }
+}
+// RPC fallback: read recent pool transactions and turn them into buys and sells
+export async function rpcTrades(connection, poolId, mint, limit = 30) {
+  const sigs = (await connection.getSignaturesForAddress(new PublicKey(poolId), { limit })).filter((s) => !s.err);
+  if (!sigs.length) return [];
+  const txs = await connection.getParsedTransactions(sigs.map((s) => s.signature), { maxSupportedTransactionVersion: 0 });
+  const usdc = USDC_MINT.toBase58(), out = [];
+  txs.forEach((tx, i) => {
+    if (!tx?.meta) return;
+    const owner = tx.transaction.message.accountKeys[0].pubkey.toBase58();
+    const bal = (list, m) => Number(list?.find((b) => b.mint === m && b.owner === owner)?.uiTokenAmount.uiAmount || 0);
+    const dTok = bal(tx.meta.postTokenBalances, mint) - bal(tx.meta.preTokenBalances, mint);
+    const dUsd = bal(tx.meta.postTokenBalances, usdc) - bal(tx.meta.preTokenBalances, usdc);
+    if (!dTok) return;
+    out.push({ t: (tx.blockTime || sigs[i].blockTime || 0) * 1000, side: dTok > 0 ? 'buy' : 'sell', usdc: Math.abs(dUsd), tokens: Math.abs(dTok), owner, sig: sigs[i].signature });
+  });
+  return out.sort((a, b) => b.t - a.t);
+}
+export async function topHolders(connection, mint, supply, exclude = []) {
+  const r = await connection.getTokenLargestAccounts(new PublicKey(mint));
+  const rows = r.value.filter((a) => !exclude.includes(a.address.toBase58())).slice(0, 12);
+  const infos = await connection.getMultipleParsedAccounts(rows.map((a) => a.address));
+  return rows.map((a, i) => ({
+    owner: infos.value[i]?.data?.parsed?.info?.owner || a.address.toBase58(),
+    pct: +(Number(a.uiAmount || 0) / supply * 100).toFixed(2),
+  })).filter((h) => h.pct > 0);
 }

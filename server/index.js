@@ -125,6 +125,22 @@ app.get('/api/coins/:mint', wrap(async (req, res) => {
   res.json(c);
 }));
 
+// chart, trades and holders for the coin page
+const actCache = new Map();
+app.get('/api/coins/:mint/activity', wrap(async (req, res) => {
+  const coin = db.coins[req.params.mint];
+  if (!coin?.live) throw httpErr(404, 'Coin not found');
+  const hit = actCache.get(coin.mint);
+  if (hit && Date.now() - hit.at < 12_000) return res.json(hit.v);
+  const [api, candles, pool] = await Promise.all([LL.apiTrades(coin.pool), LL.apiCandles(coin.pool), LL.readPool(connection, coin.pool).catch(() => null)]);
+  const trades = api && api.length ? api : await LL.rpcTrades(connection, coin.pool, coin.mint).catch(() => []);
+  let holders = [];
+  if (pool) holders = await LL.topHolders(connection, coin.mint, pool.supply, [pool.vaultA]).catch(() => []);
+  const v = { trades: trades.slice(0, 50), candles: candles || [], holders, source: api && api.length ? 'raydium' : 'rpc' };
+  actCache.set(coin.mint, { at: Date.now(), v });
+  res.json(v);
+}));
+
 app.post('/api/upload', upload.single('image'), wrap(async (req, res) => {
   const f = req.file;
   if (!f || !/^image\/(png|jpe?g|gif|webp)$/.test(f.mimetype)) throw httpErr(400, 'Upload a PNG, JPG, GIF or WebP image');
