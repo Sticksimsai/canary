@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
-import { api, signAndSend, solscan, ago } from '../api';
+import { api, signAndSend, solscan, ago, usd } from '../api';
 import { useCanary } from '../main';
 import { CagedCanary, CountUp } from '../fx';
 
@@ -19,6 +19,8 @@ for (let i = 0; ; i++) {
 }`;
 
 export default function Bounty() {
+  const [keeper, setKeeper] = useState<{ share: number; fedTotal: number; everyHours: number } | null>(null);
+  useEffect(() => { api<any>('/api/keeper').then(setKeeper).catch(() => {}); }, []);
   const { state, refresh } = useCanary();
   const { publicKey, signTransaction } = useWallet();
   const { setVisible } = useWalletModal();
@@ -48,6 +50,7 @@ export default function Bounty() {
           <div className="bounty"><CountUp value={state.bountyUsdc} /> <small>USDC</small></div>
           <div className={state.tripped ? 'state bad' : 'state'}><i className="pip" />{state.tripped ? 'Alarm: the bounty moved' : 'Singing · the bounty hasn’t moved'}</div>
           <p className="small muted" style={{ marginTop: 10 }}>Checked {state.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'}</p>
+          {keeper && <p className="small" style={{ marginTop: 4 }}>Grows on its own: {keeper.share}% of platform fees, fed every {keeper.everyHours}h{keeper.fedTotal > 0 && <> · {usd(keeper.fedTotal, 2)} fed so far</>}</p>}
           {state.tripped && state.trippedBy && <p>It moved in <a href={solscan(state.trippedBy, 'tx')} target="_blank" rel="noreferrer">this transaction</a>. <Link to="/lifeboat">Go to the lifeboat →</Link></p>}
         </div>
       </div>
@@ -67,7 +70,7 @@ export default function Bounty() {
       </div>
 
       <h3>Make the bounty bigger</h3>
-      <p className="muted small">Part of every trading fee goes here. Anyone can add more. A bigger bounty makes it more likely the first quantum attacker rings the alarm instead of stealing quietly.</p>
+      <p className="muted small">A share of every trading fee is fed in automatically. Anyone can add more. A bigger bounty makes it more likely the first quantum attacker rings the alarm instead of stealing quietly.</p>
       <div className="row">
         <input className="small-input" inputMode="decimal" placeholder="USDC" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
         <button className="btn primary" disabled={busy || !amount || state.tripped} onClick={fund}>{busy ? 'Confirm in wallet…' : 'Add to bounty'}</button>

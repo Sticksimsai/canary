@@ -12,6 +12,7 @@ import {
 } from '@solana/spl-token';
 import { deriveTripwire, TRIPWIRE_SEED } from './tripwire.js';
 import * as LL from './launchlab.js';
+import { loadKeeper, startKeeper } from './keeper.js';
 
 const { USDC_MINT, QUOTE_DECIMALS, BASE_DECIMALS } = LL;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -283,7 +284,8 @@ app.get('/api/admin/info', wrap(async (_req, res) => {
   let cpmm = [];
   try { cpmm = await LL.cpmmConfigs(); } catch (e) { console.warn('cpmm configs', e.message); }
   res.json({
-    platform: p ? { id: p.id, exists: p.exists, feeRate: p.feeRate, creatorFeeRate: p.creatorFeeRate, unclaimedUsdc: p.unclaimedUsdc } : null,
+    platform: p ? { id: p.id, exists: p.exists, feeRate: p.feeRate, creatorFeeRate: p.creatorFeeRate, unclaimedUsdc: p.unclaimedUsdc, claimWallet: p.claimWallet || null } : null,
+    keeper: { ...keeper.status(), sol: (await connection.getBalance(KEEPER.publicKey).catch(() => 0)) / 1e9 },
     usdcConfig: cfg ? { id: cfg.id.toBase58(), index: cfg.index, tradeFeeRate: Number(cfg.info.tradeFeeRate.toString()), minFundRaisingUsdc: Number(cfg.info.minFundRaisingB.toString()) / 1e6 } : null,
     cpmm, fees: LL.FEES, lp: LL.LP_SCALE, raiseUsdc: LL.RAISE_USDC,
   });
@@ -294,7 +296,7 @@ app.post('/api/admin/platform/build', wrap(async (req, res) => {
   if (existing?.exists) throw httpErr(409, 'Platform already exists: ' + existing.id);
   const cpConfigId = pk(req.body?.cpConfigId, 'CPMM config');
   const web = PUBLIC_URL || baseUrl(req);
-  const { transaction, platformId } = await LL.buildCreatePlatform(connection, { admin, cpConfigId, web, img: `${web}/qanary-pfp.png` });
+  const { transaction, platformId } = await LL.buildCreatePlatform(connection, { admin, claimWallet: KEEPER.publicKey, cpConfigId, web, img: `${web}/qanary-pfp.png` });
   res.json({ txs: [b64(transaction)], platformId });
 }));
 app.post('/api/admin/claim/build', wrap(async (req, res) => {
@@ -313,6 +315,27 @@ app.post('/api/admin/feed/build', wrap(async (req, res) => {
     createTransferCheckedInstruction(getAssociatedTokenAddressSync(USDC_MINT, admin), USDC_MINT, TRIPWIRE_ATA, admin, BigInt(amt), QUOTE_DECIMALS),
   );
   res.json({ txs: [await finalizeLegacy(tx, admin)] });
+}));
+
+// ---------- keeper: claims platform fees on a schedule and feeds the canary ----------
+const KEEPER = loadKeeper(DATA_DIR);
+const keeper = startKeeper({
+  connection, keeper: KEEPER, admin: ADMIN_WALLET, tripwire: TRIPWIRE.address, tripwireAta: TRIPWIRE_ATA,
+  db, save, isTripped: () => db.tripwire.tripped,
+});
+app.get('/api/keeper', wrap(async (_req, res) => {
+  const sol = await connection.getBalance(KEEPER.publicKey).catch(() => 0);
+  res.json({ ...keeper.status(), sol: sol / 1e9 });
+}));
+app.post('/api/admin/keeper/run', wrap(async (req, res) => {
+  requireAdmin(req.body?.admin);
+  res.json(await keeper.tick('manual'));
+}));
+app.post('/api/admin/keeper/point/build', wrap(async (req, res) => {
+  const admin = requireAdmin(req.body?.admin);
+  const p = await platform(true);
+  if (!p?.exists) throw httpErr(404, 'No platform yet');
+  res.json({ txs: [b64(await LL.buildSetClaimWallet(connection, { admin, platformId: p.id, wallet: KEEPER.publicKey }))] });
 }));
 
 // ---------- frontend ----------

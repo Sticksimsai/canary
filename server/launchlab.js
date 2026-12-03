@@ -59,7 +59,7 @@ export async function readPlatform(connection, admin, fresh = false) {
   let v = { id: id.toBase58(), exists: !!acc };
   if (acc) {
     const p = PlatformConfig.decode(acc.data);
-    v = { ...v, name: str(p.name), feeRate: p.feeRate.toNumber(), creatorFeeRate: p.creatorFeeRate.toNumber(), cpConfigId: p.cpConfigId.toBase58(), raw: p };
+    v = { ...v, name: str(p.name), feeRate: p.feeRate.toNumber(), creatorFeeRate: p.creatorFeeRate.toNumber(), cpConfigId: p.cpConfigId.toBase58(), claimWallet: p.platformClaimFeeWallet.toBase58(), raw: p };
     try {
       const b = await connection.getTokenAccountBalance(getPdaPlatformVault(PROGRAM, id, USDC_MINT).publicKey);
       v.unclaimedUsdc = Number(b.value.uiAmount || 0);
@@ -116,15 +116,25 @@ export async function buildTrade(connection, { owner, mint, poolId, side, amount
   return transaction;
 }
 
-export async function buildCreatePlatform(connection, { admin, cpConfigId, web, img }) {
+export async function buildCreatePlatform(connection, { admin, claimWallet, cpConfigId, web, img }) {
   const r = await sdkFor(connection, admin);
   const { transaction, extInfo } = await r.launchpad.createPlatformConfig({
-    programId: PROGRAM, platformAdmin: admin, platformClaimFeeWallet: admin, platformLockNftWallet: admin,
+    programId: PROGRAM, platformAdmin: admin, platformClaimFeeWallet: claimWallet || admin, platformLockNftWallet: admin,
     platformVestingWallet: admin, cpConfigId: new PublicKey(cpConfigId), transferFeeExtensionAuth: admin,
     migrateCpLockNftScale: { platformScale: new BN(LP_SCALE.platformScale), creatorScale: new BN(LP_SCALE.creatorScale), burnScale: new BN(LP_SCALE.burnScale) },
     creatorFeeRate: new BN(FEES.creator), feeRate: new BN(FEES.platform), name: 'Qanary', web, img, txVersion: TxVersion.V0,
   });
   return { transaction, platformId: extInfo.platformId.toBase58() };
+}
+
+// Point platform fees at a new wallet (used to hand them to the keeper on an existing platform).
+export async function buildSetClaimWallet(connection, { admin, platformId, wallet }) {
+  const r = await sdkFor(connection, admin);
+  const { transaction } = await r.launchpad.updatePlatformConfig({
+    programId: PROGRAM, platformAdmin: admin, platformId: new PublicKey(platformId),
+    updateInfo: { type: 'updateClaimFeeWallet', value: wallet }, txVersion: TxVersion.V0,
+  });
+  return transaction;
 }
 
 export async function buildClaimPlatform(connection, { admin, platformId }) {
