@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
-import { api, signAndSend, solscan, ago, usd } from '../api';
+import { api, signAndSend, solscan, ago, usd, short } from '../api';
 import { useCanary } from '../main';
-import { CountUp, Film } from '../fx';
+import { CountUp, Film, Reveal } from '../fx';
 
 export const VERIFY = (seed: string) => `// node verify.mjs   (npm i @noble/curves @noble/hashes bs58)
 import { ed25519 } from '@noble/curves/ed25519.js';
@@ -18,9 +18,62 @@ for (let i = 0; ; i++) {
   console.log(i, bs58.encode(Q.toBytes())); break;
 }`;
 
+type Run = { at: number; fed: number; claimTx: string | null; splitTx: string };
+type Keeper = { address: string; share: number; fedTotal: number; everyMinutes: number; minUsdc: number; nextRunAt: number | null; runs?: Run[] };
+
+const Out = () => <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden><path d="M5 11l6-6M6 5h5v5" stroke="currentColor" strokeWidth="1.3" fill="none" /></svg>;
+
+function AddrCard({ label, note, address }: { label: string; note: string; address: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="qcard qaddr">
+      <span className="qk">{label}</span>
+      <p>{note}</p>
+      <code title={address}>{short(address, 6)}</code>
+      <div className="qlinks">
+        <button onClick={() => { navigator.clipboard?.writeText(address); setCopied(true); setTimeout(() => setCopied(false), 1400); }}>{copied ? 'Copied' : 'Copy'}</button>
+        <a href={solscan(address)} target="_blank" rel="noreferrer">Solscan <Out /></a>
+      </div>
+    </div>
+  );
+}
+
+/** The 15-minute fee cycle as a ring: an arc fills until the next run, a dot keeps orbiting. */
+function CycleRing({ keeper, paused }: { keeper: Keeper | null; paused: boolean }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const total = (keeper?.everyMinutes || 15) * 60_000;
+  const left = keeper?.nextRunAt ? keeper.nextRunAt - now : null;
+  const frac = left === null ? 0 : Math.min(1, Math.max(0, 1 - left / total));
+  const mm = left !== null && left > 0 ? `${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}` : null;
+  const C = 2 * Math.PI * 86;
+  const stops = ['Trade', 'Collect', 'Split', 'Feed'];
+  return (
+    <div className={paused ? 'ring paused' : 'ring'}>
+      <svg viewBox="0 0 220 220" aria-hidden>
+        <circle cx="110" cy="110" r="86" className="ring-base" />
+        <circle cx="110" cy="110" r="86" className="ring-arc" strokeDasharray={`${C * frac} ${C}`} transform="rotate(-90 110 110)" />
+        <g className="ring-orbit"><circle cx="110" cy="24" r="3.5" /></g>
+        {[[110, 24], [196, 110], [110, 196], [24, 110]].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="6" className="ring-stop" style={{ animationDelay: `${i * 3}s` }} />
+        ))}
+      </svg>
+      {stops.map((s, i) => <span key={s} className={`ring-l ring-l${i}`}>{s}</span>)}
+      <div className="ring-mid">
+        <small>{paused ? 'Cycle' : 'Next cycle'}</small>
+        <b>{paused ? 'Paused' : mm ?? (left === null ? '··:··' : 'Due now')}</b>
+        <small>every {keeper?.everyMinutes || 15} min</small>
+      </div>
+    </div>
+  );
+}
+
 export default function Bounty() {
-  const [keeper, setKeeper] = useState<{ share: number; fedTotal: number; everyMinutes: number } | null>(null);
-  useEffect(() => { api<any>('/api/keeper').then(setKeeper).catch(() => {}); }, []);
+  const [keeper, setKeeper] = useState<Keeper | null>(null);
+  useEffect(() => {
+    const load = () => api<Keeper>('/api/keeper').then(setKeeper).catch(() => {});
+    load(); const t = setInterval(load, 30_000); return () => clearInterval(t);
+  }, []);
   const { state, refresh } = useCanary();
   const { publicKey, signTransaction } = useWallet();
   const { setVisible } = useWalletModal();
@@ -38,50 +91,114 @@ export default function Bounty() {
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
   if (!state) return <p className="muted">Loading…</p>;
+  const runs = keeper?.runs || [];
+  const share = keeper?.share ?? 20;
+  const every = keeper?.everyMinutes ?? 15;
 
   return (
-    <div className="narrow wide">
+    <div className="qpage">
       <div className={state.tripped ? 'banner tall alarm' : 'banner tall'}>
         <Film name="qubit" />
         <div><span className="eyebrow">The Qubit</span><h1>One state <em>nobody can measure</em></h1><p>A USDC bounty in a wallet with no key. Only a quantum computer could move it.</p></div>
       </div>
 
-      <div className="canary-panel sticker">
-        <div>
-          <div className="bounty"><CountUp value={state.bountyUsdc} /> <small>USDC</small></div>
-          <div className={state.tripped ? 'state bad' : 'state'}><i className="pip" />{state.tripped ? 'Collapsed: the bounty moved' : 'Coherent · the bounty hasn’t moved'}</div>
-          <p className="small muted" style={{ marginTop: 10 }}>Checked {state.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'}</p>
-          {keeper && <p className="small" style={{ marginTop: 4 }}>Grows on its own: {keeper.share}% of platform fees, fed every {keeper.everyMinutes} minutes{keeper.fedTotal > 0 && <> · {usd(keeper.fedTotal, 2)} fed so far</>}</p>}
-          {state.tripped && state.trippedBy && <p>It moved in <a href={solscan(state.trippedBy, 'tx')} target="_blank" rel="noreferrer">this transaction</a>. <Link to="/entangle">Check your entanglement →</Link></p>}
+      {/* headline numbers */}
+      <div className="qstats">
+        <div className="qcard qhero">
+          <span className="qk">Bounty</span>
+          <div className="qbig"><CountUp value={state.bountyUsdc} /> <small>USDC</small></div>
+          <a className="qlink" href={solscan(state.tripwireAta)} target="_blank" rel="noreferrer">See the balance on Solscan <Out /></a>
+        </div>
+        <div className={state.tripped ? 'qcard qbad' : 'qcard'}>
+          <span className="qk">State</span>
+          <div className="qmid"><i className="pip" />{state.tripped ? 'Collapsed' : 'Coherent'}</div>
+          <p>{state.tripped ? 'The bounty moved.' : 'The bounty has not moved.'} Checked {state.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'}.</p>
+          {state.tripped && state.trippedBy && <a className="qlink" href={solscan(state.trippedBy, 'tx')} target="_blank" rel="noreferrer">The transaction <Out /></a>}
+        </div>
+        <div className="qcard">
+          <span className="qk">Fed from fees</span>
+          <div className="qmid">{usd(keeper?.fedTotal ?? 0, 2)}</div>
+          <p>{share}% of platform fees, sent automatically.</p>
+        </div>
+        <div className="qcard">
+          <span className="qk">Cycles run</span>
+          <div className="qmid">{runs.length}{runs.length >= 12 ? '+' : ''}</div>
+          <p>{runs[0] ? `Last one ${ago(runs[0].at)}.` : `One every ${every} minutes once fees reach ${usd(keeper?.minUsdc ?? 5)}.`}</p>
         </div>
       </div>
+      {state.tripped && <p className="qalert">The Qubit has collapsed. <Link to="/entangle">Check your entanglement →</Link></p>}
 
-      <h3>The idea in one minute</h3>
-      <p className="muted">The name is a metaphor. The Qubit is an ordinary Solana wallet holding USDC; what makes it special is that it has no key.</p>
-      <ol className="flow">
-        <li><b>A wallet nobody can open.</b> Normally a wallet starts with a secret key. We made this one backwards, from a public phrase, so no secret key exists. Not for us, not for anyone.</li>
-        <li><b>Only a quantum computer could open it.</b> Working out a wallet's secret key from its address is exactly the job a powerful quantum computer is expected to do one day.</li>
-        <li><b>So it's a measurement.</b> We put USDC in it as a bounty. While it sits untouched, the Qubit is coherent: nobody has broken the keys. If the money ever moves, it has collapsed, and that is public proof.</li>
-        <li><b>If it collapses, Qpad pauses.</b> Launches and trading stop, and holders who <Link to="/entangle">entangled their wallet</Link> can prove what's theirs.</li>
-      </ol>
+      {/* the fee cycle */}
+      <Reveal>
+        <div className="qhead"><h2>The fee <em>cycle</em></h2><p>The bounty grows on its own. Every {every} minutes, part of what traders paid goes into the Qubit.</p></div>
+        <div className="qcycle">
+          <div className="qcard qring"><CycleRing keeper={keeper} paused={state.tripped} /></div>
+          <ol className="qsteps">
+            <li className="qcard"><span>01</span><div><b>Trade</b><p>Every buy and sell on Qpad pays a 0.75% platform fee in USDC.</p></div></li>
+            <li className="qcard"><span>02</span><div><b>Collect</b><p>Every {every} minutes the keeper wallet claims the fees that have built up.</p></div></li>
+            <li className="qcard"><span>03</span><div><b>Split</b><p>{share}% is set aside for the Qubit in the same transaction.</p></div></li>
+            <li className="qcard"><span>04</span><div><b>Feed</b><p>It lands in the bounty wallet. With no key, nothing can take it back out.</p></div></li>
+          </ol>
+        </div>
+      </Reveal>
 
-      <h3>The bounty wallet</h3>
-      <div className="addr sticker">
-        <a href={solscan(state.tripwire)} target="_blank" rel="noreferrer">{state.tripwire}</a>
-        <button className="link" onClick={() => navigator.clipboard.writeText(state.tripwire)}>copy</button>
-      </div>
+      <Reveal>
+        <div className="qhead"><h2>Recent <em>cycles</em></h2><p>Each one is a real transaction you can open.</p></div>
+        {runs.length ? (
+          <div className="qruns">
+            {runs.map((r, i) => (
+              <div className="qcard qrun" key={r.splitTx} style={{ animationDelay: `${i * 50}ms` }}>
+                <div className="qrun-top"><span className="qk">{ago(r.at)}</span><i /></div>
+                <div className="qmid">+{usd(r.fed, 2)}</div>
+                <div className="qlinks">
+                  <a href={solscan(r.splitTx, 'tx')} target="_blank" rel="noreferrer">Feed <Out /></a>
+                  {r.claimTx && <a href={solscan(r.claimTx, 'tx')} target="_blank" rel="noreferrer">Claim <Out /></a>}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="qcard qempty">No cycles yet for this Qubit. The first one runs once {usd(keeper?.minUsdc ?? 5)} of fees has built up. Every transfer in or out is on <a href={solscan(state.tripwireAta)} target="_blank" rel="noreferrer">Solscan <Out /></a></div>
+        )}
+      </Reveal>
 
-      <h3>Make the bounty bigger</h3>
-      <p className="muted small">A share of every trading fee is fed in automatically. Anyone can add more. A bigger bounty makes it more likely the first quantum attacker takes it, and so reveals themselves, instead of stealing quietly.</p>
-      <div className="row">
-        <input className="small-input" inputMode="decimal" placeholder="USDC" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
-        <button className="btn primary" disabled={busy || !amount || state.tripped} onClick={fund}>{busy ? 'Confirm in wallet…' : 'Add to bounty'}</button>
-      </div>
-      {msg && <p className="small msg" style={{ marginTop: 8 }}>{msg}</p>}
+      {/* on-chain */}
+      <Reveal>
+        <div className="qhead"><h2>See it <em>on-chain</em></h2><p>Nothing here needs trust. Open any of these on Solscan.</p></div>
+        <div className="qgrid3">
+          <AddrCard label="The Qubit" note="The wallet with no key. If it ever signs anything, quantum is here." address={state.tripwire} />
+          <AddrCard label="Bounty account" note="Where the USDC sits. Its balance is the bounty." address={state.tripwireAta} />
+          {keeper?.address && <AddrCard label="Keeper" note="Collects platform fees and feeds the Qubit each cycle." address={keeper.address} />}
+        </div>
+      </Reveal>
+
+      {/* the idea */}
+      <Reveal>
+        <div className="qhead"><h2>The idea in <em>one minute</em></h2><p>The name is a metaphor. The Qubit is an ordinary Solana wallet holding USDC. What makes it special is that it has no key.</p></div>
+        <div className="qgrid2">
+          <div className="qcard qidea"><span>01</span><b>A wallet nobody can open</b><p>A wallet normally starts with a secret key. This one was made backwards, from a public phrase, so no secret key exists. Not for us, not for anyone.</p></div>
+          <div className="qcard qidea"><span>02</span><b>Only a quantum computer could</b><p>Working out a wallet's secret key from its address is exactly the job a powerful quantum computer is expected to do one day.</p></div>
+          <div className="qcard qidea"><span>03</span><b>So it's a measurement</b><p>While the USDC sits untouched, nobody has broken the keys. If it ever moves, that is public proof that someone can.</p></div>
+          <div className="qcard qidea"><span>04</span><b>If it collapses, Qpad pauses</b><p>Launches and trading stop, and holders who <Link to="/entangle">entangled their wallet</Link> can prove what's theirs.</p></div>
+        </div>
+      </Reveal>
+
+      <Reveal>
+        <div className="qcard qfund">
+          <div><h3>Make the bounty <em>bigger</em></h3><p>Anyone can add to it. A bigger bounty makes it more likely the first quantum attacker takes it, and so reveals themselves, instead of stealing quietly.</p></div>
+          <div>
+            <div className="row">
+              <input className="small-input" inputMode="decimal" placeholder="USDC" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
+              <button className="btn primary" disabled={busy || !amount || state.tripped} onClick={fund}>{busy ? 'Confirm in wallet…' : 'Add to bounty'}</button>
+            </div>
+            {msg && <p className="small msg" style={{ marginTop: 8 }}>{msg}</p>}
+          </div>
+        </div>
+      </Reveal>
 
       <details className="sticker">
         <summary>Check it yourself (for developers)</summary>
-        <p className="small muted" style={{ marginTop: 10 }}>The address comes from hashing <span className="mono">"{state.tripwireSeed}"</span> plus a counter until it lands on the Ed25519 curve. This script prints counter {state.tripwireCounter} and the address above. Our server marks the Qubit as collapsed if any transaction is <i>signed</i> by this address; deposits never need its signature.</p>
+        <p className="small muted" style={{ marginTop: 10 }}>The address comes from hashing <span className="mono">"{state.tripwireSeed}"</span> plus a counter until it lands on the Ed25519 curve. This script prints counter {state.tripwireCounter} and the Qubit address. Our server marks the Qubit as collapsed if any transaction is <i>signed</i> by this address; deposits never need its signature.</p>
         <pre className="code">{VERIFY(state.tripwireSeed)}</pre>
       </details>
 

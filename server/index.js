@@ -374,7 +374,11 @@ const keeper = startKeeper({
 });
 app.get('/api/keeper', wrap(async (_req, res) => {
   const sol = await connection.getBalance(KEEPER.publicKey).catch(() => 0);
-  res.json({ ...keeper.status(), sol: sol / 1e9 });
+  // Only cycles that fed the current Qubit wallet (the list restarts when the wallet changes).
+  const since = db.retiredQubits?.at(-1)?.at || 0;
+  const runs = (db.keeper?.runs || []).filter((r) => r.splitTx && r.at > since).slice(-12).reverse()
+    .map((r) => ({ at: r.at, fed: r.fed, claimTx: r.claimTx || null, splitTx: r.splitTx }));
+  res.json({ ...keeper.status(), sol: sol / 1e9, runs });
 }));
 app.post('/api/admin/keeper/run', wrap(async (req, res) => {
   requireAdmin(req.body?.admin);

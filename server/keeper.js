@@ -114,6 +114,7 @@ export function startKeeper({ connection, keeper, admin, tripwire, tripwireAta, 
   }
 
   // First run a few minutes after boot, then on the schedule.
+  db.keeper.nextRunAt = Date.now() + 3 * 60_000;
   setTimeout(() => tick('boot'), 3 * 60_000);
   setInterval(() => tick('schedule'), everyMin * 60_000);
   console.log(`keeper ${keeper.publicKey.toBase58()} · ${share}% to the canary every ${everyMin} min`);

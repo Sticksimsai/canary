@@ -742,3 +742,73 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .cl.on .cl-code { opacity: 0; }
 .cipher.is-open { animation: cipher-lit 1.1s ease-out; }
 @keyframes cipher-lit { 0% { text-shadow: 0 0 28px rgba(245,200,66,.75); } 100% { text-shadow: 0 0 0 rgba(245,200,66,0); } }
+
+/* ---------- The Qubit page ---------- */
+.qpage { max-width: 1060px; margin: 0 auto; padding-top: 40px; }
+.qpage details { margin-top: 12px; }
+.qcard { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 20px 22px; transition: border-color .25s; }
+.qcard:hover { border-color: var(--line-2); }
+.qcard p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.qk { font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.qmid { font: 400 32px/1.1 var(--serif); margin-top: 10px; display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.qbig { font: 400 clamp(44px, 6vw, 64px)/1 var(--serif); margin: 10px 0 12px; color: var(--yellow); font-variant-numeric: tabular-nums; }
+.qbig small { font: 500 13px var(--mono); color: var(--muted); letter-spacing: .08em; }
+.qlink, .qlinks a, .qlinks button, .qempty a { display: inline-flex; align-items: center; gap: 5px; font: 500 13px var(--sans); color: var(--muted); text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; transition: color .2s; }
+.qlink:hover, .qlinks a:hover, .qlinks button:hover, .qempty a:hover { color: var(--yellow); }
+.qlinks { display: flex; gap: 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.qstats { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 12px; margin-top: 12px; }
+.qhero { background: radial-gradient(90% 140% at 0% 0%, #1d1a10, var(--panel) 65%); border-color: #3a3220; }
+.qbad { border-color: #5a2228; }
+.qbad .pip { background: var(--red); animation-name: ping-red; }
+.qalert { margin: 12px 0 0; padding: 12px 16px; background: #2a0e11; color: #ffc9cd; border-radius: 4px; }
+.qhead { margin: 56px 0 18px; }
+.qhead h2 { font-size: clamp(30px, 4vw, 40px); }
+.qhead h2 em { color: var(--gold); }
+.qhead p { margin: 8px 0 0; color: var(--muted); max-width: 620px; }
+
+.qcycle { display: grid; grid-template-columns: 340px 1fr; gap: 12px; }
+.qring { display: grid; place-items: center; padding: 34px 20px; background: radial-gradient(60% 60% at 50% 50%, #17150e, var(--panel)); }
+.qsteps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.qsteps li { display: flex; gap: 14px; animation: qstep 12s linear infinite; }
+.qsteps li:nth-child(2) { animation-delay: 3s; } .qsteps li:nth-child(3) { animation-delay: 6s; } .qsteps li:nth-child(4) { animation-delay: 9s; }
+@keyframes qstep { 0%, 3% { border-color: var(--line); } 6%, 22% { border-color: var(--gold-2); } 28%, 100% { border-color: var(--line); } }
+.qsteps span, .qidea span { font: 500 12px var(--mono); color: var(--gold); padding-top: 3px; }
+.qsteps b, .qidea b { font: 400 22px/1.15 var(--serif); display: block; }
+.ring { position: relative; width: 250px; height: 250px; }
+.ring svg { position: absolute; inset: 15px; width: 220px; height: 220px; overflow: visible; }
+.ring-base { fill: none; stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 2 5; }
+.ring-arc { fill: none; stroke: var(--gold); stroke-width: 1.5; stroke-linecap: round; transition: stroke-dasharray 1s linear; }
+.ring-orbit { transform-origin: 110px 110px; animation: orbit 12s linear infinite; }
+.ring-orbit circle { fill: var(--yellow); filter: drop-shadow(0 0 6px rgba(245,200,66,.9)); }
+.ring-stop { fill: var(--bg); stroke: var(--line-2); stroke-width: 1; animation: ringstop 12s linear infinite; }
+@keyframes ringstop { 0%, 2% { stroke: var(--line-2); fill: var(--bg); } 4%, 16% { stroke: var(--yellow); fill: #3a2f10; } 24%, 100% { stroke: var(--line-2); fill: var(--bg); } }
+.ring-l { position: absolute; font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ring-l0 { top: -8px; left: 50%; transform: translateX(-50%); } .ring-l2 { bottom: -8px; left: 50%; transform: translateX(-50%); }
+.ring-l1 { right: -30px; top: 50%; transform: translateY(-50%); } .ring-l3 { left: -22px; top: 50%; transform: translateY(-50%); }
+.ring-l1, .ring-l3 { writing-mode: vertical-rl; right: -6px; } .ring-l3 { left: -6px; right: auto; transform: translateY(-50%) rotate(180deg); }
+.ring-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.ring-mid small { font: 500 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.ring-mid b { font: 400 44px/1 var(--serif); font-variant-numeric: tabular-nums; }
+.ring.paused .ring-orbit, .ring.paused .ring-stop { animation: none; } .ring.paused .ring-mid b { color: var(--red); }
+
+.qruns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.qrun { animation: cx-body .4s ease both; }
+.qrun-top { display: flex; justify-content: space-between; align-items: center; }
+.qrun-top i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.qrun .qmid { color: var(--ink); }
+.qempty { color: var(--muted); font-size: 14.5px; }
+.qempty a { color: var(--ink); }
+.qgrid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.qgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.qaddr code { display: block; margin-top: 14px; font: 500 15px var(--mono); color: var(--ink); }
+.qaddr p { min-height: 42px; }
+.qidea b { margin-top: 10px; }
+.qidea a { color: var(--ink); }
+.qfund { margin: 56px 0 24px; display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; padding: 26px 28px; }
+.qfund h3 { margin: 0 0 4px; } .qfund h3 em { color: var(--gold); }
+@media (max-width: 900px) {
+  .qstats { grid-template-columns: 1fr 1fr; } .qhero, .qstats > :last-child { grid-column: 1 / -1; }
+  .qcycle { grid-template-columns: 1fr; } .qruns { grid-template-columns: 1fr 1fr; } .qgrid3 { grid-template-columns: 1fr; }
+  .qfund { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) { .qsteps, .qgrid2 { grid-template-columns: 1fr; } .qhead { margin-top: 40px; } .qmid { font-size: 27px; } .qaddr p { min-height: 0; } }
