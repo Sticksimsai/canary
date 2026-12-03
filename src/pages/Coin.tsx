@@ -10,7 +10,7 @@ import CoinActivity from './CoinActivity';
 export default function CoinPage() {
   const { mint = '' } = useParams();
   const { state } = useCanary();
-  const { publicKey, signTransaction } = useWallet();
+  const { publicKey, signTransaction, signMessage } = useWallet();
   const { setVisible } = useWalletModal();
   const [coin, setCoin] = useState<Coin | null>(null);
   const [err, setErr] = useState('');
@@ -28,6 +28,21 @@ export default function CoinPage() {
     catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
 
+  const [xEdit, setXEdit] = useState<string | null>(null);
+  async function saveX() {
+    if (!signMessage || xEdit === null || !coin) return setMsg('Your wallet can\'t sign messages.');
+    setBusy(true); setMsg('');
+    try {
+      const raw = xEdit.trim();
+      let link = '';
+      if (raw) { let u = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw; const url = new URL(u); link = 'https://x.com' + url.pathname.replace(/\/+$/, ''); }
+      const ts = Date.now();
+      const sig = await signMessage(new TextEncoder().encode(`qanary: set X link for ${coin.mint} to ${link || '(none)'} at ${ts}`));
+      let b64 = ''; sig.forEach((c) => (b64 += String.fromCharCode(c)));
+      await api(`/api/coins/${coin.mint}/x`, { twitter: raw, ts, signature: btoa(b64) });
+      setXEdit(null); setMsg('X link saved.'); load();
+    } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
+  }
   const load = () => api<Coin>(`/api/coins/${mint}`).then(setCoin).catch((e) => setErr(e.message));
   useEffect(() => { load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [mint]);
 
@@ -57,8 +72,18 @@ export default function CoinPage() {
               <a className="mono" href={solscan(coin.mint, 'token')} target="_blank" rel="noreferrer">{short(coin.mint, 6)}</a>
               {' · '}<button className="link" onClick={() => navigator.clipboard.writeText(coin.mint)}>copy address</button>
               {' · '}created by <a className="mono" href={solscan(coin.creator)} target="_blank" rel="noreferrer">{short(coin.creator)}</a>
-              {coin.twitter && <> · <a href={coin.twitter} target="_blank" rel="noreferrer">X</a></>}
             </div>
+            <div className="coin-links">
+              {coin.twitter && <a className="chip" href={coin.twitter} target="_blank" rel="noreferrer">{/\/status\//.test(coin.twitter) ? 'X post' : 'X'} ↗</a>}
+              {isCreator && xEdit === null && <button className="chip ghost" onClick={() => setXEdit(coin.twitter || '')}>{coin.twitter ? 'change X link' : 'add X link'}</button>}
+            </div>
+            {isCreator && xEdit !== null && (
+              <div className="row" style={{ marginTop: 8, gap: 8 }}>
+                <input className="small-input" style={{ flex: 1 }} value={xEdit} placeholder="x.com/yourcoin or a post link" onChange={(e) => setXEdit(e.target.value)} />
+                <button className="btn primary" disabled={busy} onClick={saveX}>{busy ? 'sign in wallet…' : 'save'}</button>
+                <button className="btn" onClick={() => setXEdit(null)}>cancel</button>
+              </div>
+            )}
           </div>
         </div>
         {coin.description && <p>{coin.description}</p>}

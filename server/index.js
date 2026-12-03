@@ -11,6 +11,7 @@ import {
   getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction, createTransferCheckedInstruction,
 } from '@solana/spl-token';
 import { deriveTripwire, TRIPWIRE_SEED } from './tripwire.js';
+import { ed25519 } from '@noble/curves/ed25519.js';
 import * as LL from './launchlab.js';
 import { loadKeeper, startKeeper } from './keeper.js';
 import { startIndexer } from './indexer.js';
@@ -39,6 +40,16 @@ const app = express();
 app.use(express.json({ limit: '2mb' }));
 const upload = multer({ limits: { fileSize: 4 * 1024 * 1024 } });
 
+// Accept x.com / twitter.com links with or without https://, profile or post.
+function normX(v) {
+  let u = String(v || '').trim();
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
+  let url; try { url = new URL(u); } catch { throw httpErr(400, 'That X link doesn\'t look right'); }
+  const host = url.hostname.replace(/^(www|mobile)\./, '');
+  if (host !== 'x.com' && host !== 'twitter.com') throw httpErr(400, 'X link must be an x.com link');
+  return 'https://x.com' + url.pathname.replace(/\/+$/, '');
+}
 function httpErr(status, message) { const e = new Error(message); e.status = status; return e; }
 const pk = (s, name = 'address') => { try { return new PublicKey(s); } catch { throw httpErr(400, `Invalid ${name}`); } };
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
@@ -166,22 +177,41 @@ app.post('/api/launch/build', wrap(async (req, res) => {
   if (db.tripwire.tripped) throw httpErr(423, 'The canary has tripped. Launches are closed.');
   const p = await platform();
   if (!p) throw httpErr(503, 'Launches open once the platform is set up.');
-  const { creator, name, symbol, description = '', image, twitter = '' } = req.body || {};
+  const { creator, name, symbol, description = '', image, twitter: rawX = '', devBuy = 0 } = req.body || {};
+  const twitter = normX(rawX);
+  const dev = Number(devBuy) || 0;
+  if (dev < 0 || dev > LL.RAISE_USDC) throw httpErr(400, `Dev buy must be between 0 and ${LL.RAISE_USDC} USDC`);
+  const devBuyRaw = Math.floor(dev * 10 ** QUOTE_DECIMALS);
   const creatorPk = pk(creator, 'wallet');
   if (!name || name.length > 32) throw httpErr(400, 'Name is required (max 32 characters)');
   if (!symbol || !/^[A-Za-z0-9]{1,10}$/.test(symbol)) throw httpErr(400, 'Ticker: 1–10 letters or numbers');
   if (!image || !String(image).startsWith(baseUrl(req) + '/media/')) throw httpErr(400, 'Upload an image first');
-  if (twitter && !/^https:\/\/(x|twitter)\.com\//.test(twitter)) throw httpErr(400, 'X link must start with https://x.com/');
   const draft = { name: name.trim(), symbol: symbol.toUpperCase(), description: String(description).slice(0, 500), image, twitter };
   const pair = Keypair.generate();
   const mint = pair.publicKey.toBase58();
   const built = await LL.buildLaunch(connection, {
     creator: creatorPk, platformId: p.id, platformFeeRate: p.raw.feeRate, name: draft.name, symbol: draft.symbol,
-    uri: `${baseUrl(req)}/meta/${mint}.json`, pair,
+    uri: `${baseUrl(req)}/meta/${mint}.json`, pair, devBuyRaw,
   }).catch((e) => { throw httpErr(400, 'Could not build launch: ' + e.message); });
   db.pending[mint] = { mint, pool: built.poolId, creator: creatorPk.toBase58(), ...draft, createdAt: Date.now() };
   save();
   res.json({ txs: built.transactions.map(b64), mint: built.mint, pool: built.poolId });
+}));
+
+// The creator can add or change the coin's X link after launch by signing a message with their wallet.
+// For coins launched on qanary.fun this also updates the token metadata, which this server hosts.
+app.post('/api/coins/:mint/x', wrap(async (req, res) => {
+  const coin = db.coins[req.params.mint];
+  if (!coin?.live) throw httpErr(404, 'Coin not found');
+  const { twitter: rawX = '', ts, signature } = req.body || {};
+  const twitter = normX(rawX);
+  if (!(Math.abs(Date.now() - Number(ts)) < 5 * 60_000)) throw httpErr(400, 'Request expired, try again');
+  const message = `qanary: set X link for ${coin.mint} to ${twitter || '(none)'} at ${ts}`;
+  let ok = false;
+  try { ok = ed25519.verify(Buffer.from(signature, 'base64'), new TextEncoder().encode(message), new PublicKey(coin.creator).toBytes()); } catch {}
+  if (!ok) throw httpErr(403, 'Only the coin creator can change its X link');
+  coin.twitter = twitter; save(); poolCache.delete(coin.mint);
+  res.json({ ok: true, twitter });
 }));
 
 app.post('/api/swap/build', wrap(async (req, res) => {

@@ -83,7 +83,7 @@ export async function readPool(connection, poolId) {
   };
 }
 
-export async function buildLaunch(connection, { creator, platformId, platformFeeRate, name, symbol, uri, pair }) {
+export async function buildLaunch(connection, { creator, platformId, platformFeeRate, name, symbol, uri, pair, devBuyRaw = 0 }) {
   const r = await sdkFor(connection, creator);
   const cfg = await findUsdcConfig(connection);
   if (!cfg) throw new Error('Raydium has no USDC LaunchLab config');
@@ -92,12 +92,17 @@ export async function buildLaunch(connection, { creator, platformId, platformFee
   const { transactions, extInfo } = await r.launchpad.createLaunchpad({
     programId: PROGRAM, mintA: pair.publicKey, decimals: BASE_DECIMALS, name, symbol, uri, migrateType: 'cpmm',
     configId: cfg.id, configInfo: cfg.info, mintBDecimals: QUOTE_DECIMALS, mintBProgram: TOKEN_PROGRAM_ID, skipCheckMintB: true,
-    platformId: new PublicKey(platformId), platformFeeRate, txVersion: TxVersion.V0, slippage: new BN(500), buyAmount: new BN(0),
+    platformId: new PublicKey(platformId), platformFeeRate, txVersion: TxVersion.V0, slippage: new BN(500), buyAmount: new BN(devBuyRaw),
     supply: LaunchpadPoolInitParam.supply, totalSellA: new BN(Math.round(CURVE.sell * 1e9)).mul(new BN(10 ** BASE_DECIMALS)),
     totalFundRaisingB: raise, totalLockedAmount: new BN(0), cliffPeriod: new BN(0), unlockPeriod: new BN(0),
-    createOnly: true, extraSigners: [pair], computeBudgetConfig: { units: 600000, microLamports: 150000 },
+    createOnly: !(devBuyRaw > 0), extraSigners: [pair], computeBudgetConfig: { units: 600000, microLamports: 150000 },
   });
-  for (const tx of transactions) tx.sign([pair]);
+  // The mint keypair signs only the transaction that creates the mint (a dev buy may land in a second one).
+  const mintKey = pair.publicKey.toBase58();
+  for (const tx of transactions) {
+    const signers = tx.message.staticAccountKeys.slice(0, tx.message.header.numRequiredSignatures).map((k) => k.toBase58());
+    if (signers.includes(mintKey)) tx.sign([pair]);
+  }
   return { transactions, mint: pair.publicKey.toBase58(), poolId: extInfo.address.poolId.toBase58() };
 }
 

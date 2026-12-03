@@ -6,6 +6,8 @@ import { api, signAndSend } from '../api';
 import { useCanary } from '../main';
 import { Progress } from './Home';
 
+// Qanary curve: ~1.111B virtual tokens against ~4,444 virtual USDC; fees ~1.5% come off the buy.
+const devTokens = (usdc: number) => { const vA = 1.111e9, vB = 4444, x = usdc * 0.985; return x > 0 ? (vA * x) / (vB + x) : 0; };
 const EXAMPLE = { name: 'Qanary Bird', symbol: 'QBIRD', description: 'the little bird that sings while your coins are safe. no mint key, liquidity locked, paired with USDC.', image: '/qanary-pfp.png' };
 
 export default function Launch() {
@@ -13,7 +15,7 @@ export default function Launch() {
   const nav = useNavigate();
   const { publicKey, signTransaction } = useWallet();
   const { setVisible } = useWalletModal();
-  const [f, setF] = useState({ name: '', symbol: '', description: '', twitter: '' });
+  const [f, setF] = useState({ name: '', symbol: '', description: '', twitter: '', devBuy: '' });
   const [image, setImage] = useState('');
   const [preview, setPreview] = useState('');
   const [more, setMore] = useState(false);
@@ -80,6 +82,13 @@ export default function Launch() {
           <input id="file" type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         </label>
 
+        <label className="pf"><span className="pf-l">dev buy <em>optional</em></span>
+          <div className="ticker-input"><input inputMode="decimal" value={f.devBuy} placeholder="0" onChange={(e) => setF({ ...f, devBuy: e.target.value.replace(/[^0-9.]/g, '') })} /><span>USDC</span></div>
+          <small className="pf-help">{Number(f.devBuy) > 0
+            ? <>You'd get about {(devTokens(Number(f.devBuy)) / 1e6).toFixed(1)}M ${f.symbol || 'TICKER'} ({(devTokens(Number(f.devBuy)) / 1e7).toFixed(1)}% of supply), bought as part of your launch.</>
+            : 'Buy your own coin as part of the launch. Leave empty to skip.'}</small>
+        </label>
+
         <button className="more" onClick={() => setMore(!more)}>{more ? 'hide more options ↑' : 'show more options ↓'}</button>
         {more && (
           <>
@@ -93,7 +102,7 @@ export default function Launch() {
           </>
         )}
 
-        <p className="pf-tip">tip: coin data can't be changed after launch</p>
+        <p className="pf-tip">tip: name, ticker and image can't be changed after launch</p>
         <button className="btn primary full pf-go" disabled={!!busy || !!closed || !ready} onClick={launch}>
           {busy || (!publicKey ? 'connect wallet' : 'launch coin')}
         </button>
