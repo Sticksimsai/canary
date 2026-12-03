@@ -86,7 +86,7 @@ export default function CoinPage() {
           <Progress value={pct / 100} big />
         </div>
         <div className="chart sticker">
-          <iframe title="chart" src={`https://dexscreener.com/solana/${coin.mint}?embed=1&theme=light&info=0&trades=0`} />
+          <iframe title="chart" src={`https://dexscreener.com/solana/${coin.mint}?embed=1&theme=dark&info=0&trades=0`} />
         </div>
         <div className="safety sticker">
           <h3>Safety checks, all built in</h3>

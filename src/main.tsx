@@ -6,9 +6,16 @@ import { BrowserRouter, Routes, Route, NavLink, Link, useLocation } from 'react-
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
 import { WalletModalProvider, WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import '@solana/wallet-adapter-react-ui/styles.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/700.css';
+import '@fontsource/jetbrains-mono/800.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/600.css';
+import '@fontsource/major-mono-display/400.css';
 import './styles.css';
 import { api, State, usd } from './api';
-import { InkDefs, Mark } from './fx';
+import { InkDefs, Mark, Backdrop } from './fx';
+import { BRAND } from './brand';
 import Home from './pages/Home';
 import CoinPage from './pages/Coin';
 import Launch from './pages/Launch';
@@ -30,6 +37,7 @@ function Shell() {
   return (
     <StateCtx.Provider value={{ state, refresh }}>
       <InkDefs />
+      <Backdrop />
       <div className={tripped ? 'status-strip tripped' : 'status-strip'}>
         <span className="dot" />
         {tripped
@@ -37,7 +45,7 @@ function Shell() {
           : <><span className="long">The canary is singing: no quantum attack detected. Bounty</span><span className="short">All clear · bounty</span> <b>{usd(state?.bountyUsdc, 2)}</b> · <Link to="/canary">what's this?</Link></>}
       </div>
       <header className="nav">
-        <Link to="/" className="brand"><Mark /> canary</Link>
+        <Link to="/" className="brand"><Mark /> {BRAND.name.toLowerCase()}</Link>
         <nav>
           <NavLink to="/" end>Coins</NavLink>
           <NavLink to="/vault">Vault</NavLink>
@@ -61,7 +69,7 @@ function Shell() {
         </Routes>
       </main>
       <footer>
-        <span>Canary · memecoins paired with USDC, watched by a quantum alarm · Solana</span>
+        <span>{BRAND.name} · keyless memecoins paired with USDC · watched by a quantum alarm · solana</span>
         <span className="muted">Not financial advice. Memecoins can go to zero.</span>
       </footer>
     </StateCtx.Provider>

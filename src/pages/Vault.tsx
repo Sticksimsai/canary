@@ -7,7 +7,7 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, signAndSend, sendIxs, usd, short, solscan, tokens, Bag, VaultInfo } from '../api';
 import { useCanary } from '../main';
 import { newPhrase, isValidPhrase } from '../lifeboat';
-import { VaultDoor, RouteMap, Reveal } from '../fx';
+import { VaultDoor, RouteMap, Reveal, Cipher } from '../fx';
 import {
   vaultAddress, phraseHash, openVaultIx, withdrawHomeIx, changeHomeWithPhraseIx, requestHomeChangeIx,
   finishHomeChangeIx, cancelHomeChangeIx, normalisePhrase,
@@ -33,7 +33,7 @@ function Intro({ children }: { children?: React.ReactNode }) {
     <>
       <section className="vault-hero">
         <div>
-          <span className="eyebrow">like a disposable card, for memecoins</span>
+          <span className="eyebrow"><Cipher text="like a disposable card, for memecoins" ms={1300} /></span>
           <h1>Your bags live in a vault <span className="highlight">nobody has a key to.</span></h1>
           <p className="lede">Pay in USDC from your wallet. The coins go into your vault, not your wallet. If you ever sign something
             dodgy, there's nothing there for a drainer to take, and when you sell, the dollars can only go home to you.</p>

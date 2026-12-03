@@ -1,5 +1,5 @@
-// Canary illustrations and motion: a hand-drawn caged canary, a 5-scene explainer film,
-// count-up numbers and scroll reveals. Lines "boil" slightly like hand-drawn animation.
+// Canary illustrations and motion, cryptic terminal style: a neon caged canary, a 6-scene
+// explainer film with typed terminal logs, decoding text, hex noise, count-ups and scroll reveals.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export const reducedMotion = () =>
@@ -10,11 +10,9 @@ export function InkDefs() {
   return (
     <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
       <defs>
-        <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="2" result="n">
-            <animate attributeName="seed" values="2;5;8" dur="0.45s" calcMode="discrete" repeatCount="indefinite" />
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" />
+        <filter id="ink" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="b" />
+          <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
       </defs>
     </svg>
@@ -65,118 +63,215 @@ export function CagedCanary({ alarm = false, size = 220 }: { alarm?: boolean; si
   );
 }
 
+/* ── cryptic text ─────────────────────────────────────────── */
+const GLYPHS = '0123456789abcdef#%&@$<>/\\{}[]=+*ΔΣΞΨλ¥';
+/** Text that decodes itself: random glyphs settle into the real characters left to right. */
+export function Cipher({ text, ms = 900, delay = 0, className = '' }: { text: string; ms?: number; delay?: number; className?: string }) {
+  const [out, setOut] = useState(() => (reducedMotion() ? text : text.replace(/\S/g, ' ')));
+  useEffect(() => {
+    if (reducedMotion()) { setOut(text); return; }
+    let raf = 0; let t0 = 0;
+    const tick = (now: number) => {
+      if (!t0) t0 = now;
+      const k = Math.min(1, Math.max(0, (now - t0 - delay) / ms));
+      const fixed = Math.floor(k * text.length);
+      setOut(text.split('').map((c, i) => (i < fixed || c === ' ' ? c : now - t0 < delay ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0])).join(''));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [text, ms, delay]);
+  return <span className={`cipher ${className}`} aria-label={text}>{out}</span>;
+}
+
+/** A line of hex that keeps mutating, for backgrounds and SVG labels. */
+export function HexNoise({ n = 24, every = 140 }: { n?: number; every?: number }) {
+  const gen = () => Array.from({ length: n }, () => '0123456789abcdef'[(Math.random() * 16) | 0]).join('');
+  const [v, setV] = useState(gen);
+  useEffect(() => { if (reducedMotion()) return; const t = setInterval(() => setV(gen()), every); return () => clearInterval(t); }, [n, every]);
+  return <>{v}</>;
+}
+
+/** Faint drifting columns of hex behind the whole site, plus a lattice of dots and scanlines. */
+export function Backdrop() {
+  const cols = 14;
+  return (
+    <div className="backdrop" aria-hidden>
+      <div className="lattice" />
+      {Array.from({ length: cols }, (_, i) => (
+        <pre key={i} className="hexcol" style={{ left: `${(i + 0.5) * (100 / cols)}%`, animationDuration: `${38 + (i * 7) % 23}s`, animationDelay: `-${(i * 5) % 30}s` }}>
+          {Array.from({ length: 60 }, (_, j) => ((i * 977 + j * 131) % 65536).toString(16).padStart(4, '0')).join('\n')}
+        </pre>
+      ))}
+      <div className="sweep" />
+    </div>
+  );
+}
+
 /* ── explainer film ───────────────────────────────────────── */
 const D = (d: string, cls = 'ink', delay = 0) => <path className={`draw ${cls}`} d={d} pathLength={1} style={{ animationDelay: `${delay}ms` }} />;
 
-const SCENES: { title: string; caption: ReactNode; art: ReactNode }[] = [
+function Terminal({ lines }: { lines: string[] }) {
+  let at = 300;
+  return (
+    <div className="term">
+      {lines.map((l, i) => {
+        const d = at; at += l.length * 28 + 320;
+        const cls = l.startsWith('!') ? 'bad' : l.startsWith('✓') ? 'ok' : '';
+        return <div key={i} className={`tline ${cls}`} style={{ ['--n' as any]: l.length, animationDelay: `${d}ms` }}>{l}</div>;
+      })}
+      <span className="cursor-b" />
+    </div>
+  );
+}
+
+const SCENES: { title: string; caption: ReactNode; term: string[]; art: ReactNode }[] = [
   {
     title: 'Launch',
     caption: <>Anyone can launch a coin in a minute. It trades against <b>USDC</b>, not SOL, so a crypto crash only hits one side.</>,
+    term: ['> launch $MEME --pair USDC', '  curve 4k → 40k mcap', '✓ live on raydium launchlab'],
     art: (
       <>
+        <text className="hexbg" x="18" y="40"><HexNoise n={40} /></text>
+        <text className="hexbg" x="18" y="250"><HexNoise n={40} every={170} /></text>
         <g className="pop" style={{ animationDelay: '100ms' }}>
-          <circle className="fill-yellow ink" cx="140" cy="135" r="62" />
-          <circle className="ink thin" cx="140" cy="135" r="48" />
-          <text className="coin-txt" x="140" y="146">$MEME</text>
+          <path className="ink amber" d="M140 72 L194 103 L194 166 L140 197 L86 166 L86 103 Z" />
+          <path className="ink thin" d="M140 90 L178 112 L178 157 L140 179 L102 157 L102 112 Z" />
+          <text className="glyph-txt" x="140" y="143">$MEME</text>
         </g>
-        {D('M215 135 C 250 110, 270 110, 300 128', 'ink dashed', 700)}
-        {D('M292 118 L304 129 L290 138', 'ink', 1200)}
-        <g className="pop" style={{ animationDelay: '1300ms' }}>
-          <path className="fill-paper ink" d="M318 92 L318 196 Q318 210 332 210 L408 210 Q422 210 422 196 L422 92" />
-          <path className="ink" d="M310 92 L430 92" />
-          <text className="label-txt" x="370" y="160">USDC</text>
-          <rect className="fill-green ink" x="334" y="176" width="72" height="12" rx="3" />
+        {D('M206 135 L300 135', 'ink dashed', 700)}
+        {D('M290 125 L302 135 L290 145', 'ink', 1100)}
+        <g className="pop" style={{ animationDelay: '1200ms' }}>
+          <rect className="ink acid" x="318" y="86" width="110" height="98" />
+          <text className="glyph-txt acid-txt" x="373" y="143">USDC</text>
         </g>
-        <text className="hand" x="370" y="250">paired with dollars</text>
+        <text className="lbl" x="373" y="212">paired with dollars</text>
       </>
     ),
   },
   {
-    title: 'Locked',
-    caption: <>Every coin has <b>no mint key</b> and its liquidity is <b>locked forever</b>. There's no key for a hacker, or a quantum computer, to steal.</>,
+    title: 'No keys',
+    caption: <>Every coin has <b>no mint key</b>, and its liquidity is <b>burned</b> when it graduates. There's no key for a hacker, or a quantum computer, to steal.</>,
+    term: ['> mint_authority', '  null', '> lp_tokens', '  burned 100%', '✓ nothing to crack'],
     art: (
       <>
-        {D('M70 135 a28 28 0 1 0 56 0 a28 28 0 1 0 -56 0', 'ink', 100)}
-        {D('M126 135 L210 135 M190 135 L190 152 M175 135 L175 148', 'ink', 500)}
-        {D('M60 80 L220 190', 'red thick', 1200)}
-        {D('M220 80 L60 190', 'red thick', 1450)}
-        <text className="hand" x="140" y="236">mint key: none</text>
-        <path className="shackle ink" d="M320 120 L320 92 Q320 58 360 58 Q400 58 400 92 L400 120" />
-        <rect className="fill-yellow ink" x="296" y="118" width="128" height="96" rx="10" />
-        <circle className="fill-ink" cx="360" cy="158" r="9" />
-        <path className="ink" d="M360 164 L360 186" />
-        <text className="hand" x="360" y="248">LP locked forever</text>
+        <g className="dissolve">
+          <circle className="ink amber" cx="120" cy="135" r="30" />
+          <circle className="ink" cx="120" cy="135" r="10" />
+          <path className="ink amber" d="M150 135 L250 135 M226 135 L226 156 M206 135 L206 150" />
+        </g>
+        {Array.from({ length: 22 }, (_, i) => (
+          <rect key={i} className="bit" x={100 + (i * 37) % 160} y={110 + (i * 23) % 50} width="5" height="5" style={{ animationDelay: `${900 + i * 40}ms`, ['--dx' as any]: `${((i * 53) % 120) - 20}px`, ['--dy' as any]: `${((i * 41) % 140) - 90}px` }} />
+        ))}
+        <text className="lbl red-txt flick" x="180" y="232" style={{ animationDelay: '1600ms' }}>key = ∅</text>
+        <g className="pop" style={{ animationDelay: '1400ms' }}>
+          <path className="ink acid" d="M330 160 L330 120 Q330 90 370 90 Q410 90 410 120 L410 160" />
+          <rect className="ink acid" x="310" y="160" width="120" height="66" />
+          <text className="glyph-txt acid-txt" x="370" y="200">LP</text>
+        </g>
+        <text className="lbl" x="370" y="250">burned forever</text>
+      </>
+    ),
+  },
+  {
+    title: 'Vault',
+    caption: <>Buy into a <b>keyless vault</b>, like a disposable card. Sign something dodgy and there's nothing to drain. Sell, and the dollars can <b>only go home</b>.</>,
+    term: ['> buy 25 USDC → vault', '✓ bag stored · no private key', '! drainer.transfer() → rejected', '✓ sell → home only'],
+    art: (
+      <>
+        <g className="pop">
+          <rect className="ink" x="40" y="70" width="130" height="130" />
+          <circle className="ink amber" cx="105" cy="135" r="46" />
+          <g className="spin-slow"><path className="ink" d="M105 135 L105 105 M105 135 L131 150 M105 135 L79 150" /></g>
+          <circle className="fill-amber" cx="105" cy="135" r="6" />
+        </g>
+        <g className="drop-in"><circle className="ink amber" cx="105" cy="20" r="11" /><text className="mini-txt" x="105" y="25">$</text></g>
+        {D('M176 135 L360 135', 'ink acid', 900)}
+        {D('M348 124 L362 135 L348 146', 'ink acid', 1500)}
+        <g className="pop" style={{ animationDelay: '1600ms' }}>
+          <path className="ink acid" d="M372 150 L412 110 L452 150 L452 200 L372 200 Z" />
+        </g>
+        {D('M176 95 C 230 60, 260 50, 300 48', 'ink dashed red', 600)}
+        <text className="lbl red-txt flick" x="330" y="44" style={{ animationDelay: '1300ms' }}>✗ drainer</text>
+        <text className="lbl" x="105" y="232">vault</text>
+        <text className="lbl acid-txt" x="412" y="232">home</text>
       </>
     ),
   },
   {
     title: 'The canary',
-    caption: <>Our canary guards a <b>USDC bounty</b> in a wallet that <b>nobody has the key to</b>, not even us. Only a quantum computer could ever open it.</>,
+    caption: <>A <b>USDC bounty</b> sits in a wallet made from a public hash. <b>Nobody has its key</b>, not even us. Only a quantum computer could ever open it.</>,
+    term: ['> sha512("CANARY/TRIPWIRE/v1/")', '  → DChDfNx…ztgoUZ', '> private_key', '  ∅ never existed'],
     art: (
       <>
         <g transform="translate(14 24) scale(1.02)"><g filter="url(#ink)">
           <path className="ink" d="M30 200 L30 96 Q30 26 100 26 Q170 26 170 96 L170 200" />
           <path className="ink thin" d="M65 200 L65 50 M100 200 L100 26 M135 200 L135 50" />
-          <rect className="fill-paper ink" x="20" y="198" width="160" height="14" rx="4" />
+          <rect className="ink" x="20" y="198" width="160" height="14" />
           <path className="ink" d="M44 177 L156 177" />
           <Bird />
         </g></g>
-        {D('M222 140 L286 140', 'ink dashed', 600)}
+        <text className="hexbg" x="230" y="70"><HexNoise n={22} every={90} /></text>
+        <text className="hexbg" x="230" y="92"><HexNoise n={22} every={110} /></text>
+        <text className="hexbg" x="230" y="114"><HexNoise n={22} every={130} /></text>
+        {D('M240 140 L300 140', 'ink dashed', 600)}
         <g className="pop" style={{ animationDelay: '900ms' }}>
-          <rect className="fill-paper ink" x="292" y="70" width="150" height="140" rx="12" />
-          <circle className="ink" cx="367" cy="140" r="34" />
-          <path className="ink" d="M367 112 L367 168 M339 140 L395 140" />
+          <rect className="ink amber" x="310" y="120" width="140" height="80" />
+          <text className="glyph-txt" x="380" y="170">$ bounty</text>
         </g>
-        <text className="label-txt" x="367" y="240">$ bounty</text>
-        <text className="hand red-txt" x="367" y="56">no key exists</text>
+        <text className="lbl red-txt" x="380" y="230">no key exists</text>
       </>
     ),
   },
   {
     title: 'Alarm',
-    caption: <>If that wallet ever moves, quantum attacks are real. The <b>alarm rings</b> and trading <b>pauses</b> so stolen coins can't be dumped.</>,
+    caption: <>If that wallet ever moves, quantum attacks are real. The <b>alarm rings</b> and trading <b>pauses</b>, so stolen coins can't be dumped here.</>,
+    term: ['> watch tripwire', '  …', '! signature from DChDfNx…', '! ALARM · trading paused'],
     art: (
       <>
         <g className="pop">
-          <rect className="fill-ink" x="30" y="95" width="100" height="100" rx="8" />
-          {[0, 1, 2, 3].map((i) => <path key={i} className="ink" d={`M${44 + i * 24} 95 L${44 + i * 24} 81 M${44 + i * 24} 195 L${44 + i * 24} 209`} />)}
-          <text className="chip-txt" x="80" y="154">QPU</text>
+          <rect className="ink cyan" x="30" y="95" width="100" height="100" />
+          {[0, 1, 2, 3].map((i) => <path key={i} className="ink cyan" d={`M${44 + i * 24} 95 L${44 + i * 24} 81 M${44 + i * 24} 195 L${44 + i * 24} 209`} />)}
+          <text className="glyph-txt cyan-txt" x="80" y="152">QPU</text>
         </g>
         {D('M140 145 L165 125 L160 152 L190 132 L182 162 L210 142', 'red thick', 500)}
-        <g className="vault-open" style={{ animationDelay: '1100ms' }}>
-          <rect className="fill-paper ink" x="222" y="95" width="100" height="100" rx="10" />
-          <circle className="ink" cx="272" cy="145" r="24" />
+        <g className="glitch-g" style={{ animationDelay: '1100ms' }}>
+          <rect className="ink amber" x="222" y="95" width="100" height="100" />
+          <circle className="ink amber" cx="272" cy="145" r="24" />
         </g>
         <g className="flash" style={{ animationDelay: '1500ms' }}>
-          <text className="alarm-txt" x="405" y="105">ALARM!</text>
-          <rect className="fill-red" x="388" y="125" width="12" height="38" rx="2" />
-          <rect className="fill-red" x="408" y="125" width="12" height="38" rx="2" />
+          <text className="alarm-txt" x="405" y="120">ALARM</text>
+          <rect className="fill-red" x="388" y="138" width="12" height="38" />
+          <rect className="fill-red" x="408" y="138" width="12" height="38" />
         </g>
-        <text className="hand sm" x="405" y="196">trading paused</text>
-        <text className="hand sm" x="82" y="240">quantum computer</text>
-        <text className="hand sm" x="272" y="240">bounty wallet</text>
+        <text className="lbl" x="80" y="240">quantum computer</text>
+        <text className="lbl" x="272" y="240">bounty wallet</text>
+        <text className="lbl red-txt" x="405" y="210">paused</text>
       </>
     ),
   },
   {
     title: 'Lifeboat',
-    caption: <>Holders save a <b>12-word secret phrase</b> today. If the alarm ever rings, that phrase proves the coins are yours, even if your wallet key was cracked.</>,
+    caption: <>Holders save a <b>12-word phrase</b> today. If the alarm ever rings, revealing it proves the coins are yours, even if a wallet key was cracked.</>,
+    term: ['> commit sha256(wallet|12 words)', '✓ ticket saved on-chain', '> after alarm: reveal words', '✓ ownership proven'],
     art: (
       <>
-        <g className="bob">
-          <path className="fill-yellow ink" d="M110 160 L370 160 L340 205 L140 205 Z" />
-          <path className="ink" d="M240 160 L240 70" />
-          <path className="fill-paper ink" d="M244 74 L320 150 L244 150 Z" />
-          {[150, 185, 290, 325].map((x, i) => <circle key={x} className="fill-paper ink pop" style={{ animationDelay: `${400 + i * 150}ms` }} cx={x} cy="148" r="11" />)}
+        <g>
+          {['ocean', 'tiger', 'apple', 'drift', 'lunar', 'mint'].map((w, i) => (
+            <g key={w} className="pop" style={{ animationDelay: `${200 + i * 120}ms` }}>
+              <rect className="ink thin" x={36 + (i % 3) * 66} y={70 + Math.floor(i / 3) * 40} width="58" height="28" />
+              <text className="mini-txt" x={65 + (i % 3) * 66} y={89 + Math.floor(i / 3) * 40}>{w}</text>
+            </g>
+          ))}
         </g>
-        <path className="wave ink" d="M0 222 q20 -12 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" />
+        {D('M250 105 L310 105', 'ink dashed', 1000)}
         <g className="pop" style={{ animationDelay: '1300ms' }}>
-          <g transform="rotate(6 398 75)">
-            <rect className="fill-paper ink" x="350" y="40" width="96" height="70" rx="6" />
-            <text className="hand" x="398" y="70">12 words</text>
-            <text className="hand green-txt" x="398" y="96">✓ yours</text>
-          </g>
+          <rect className="ink amber" x="320" y="72" width="130" height="66" />
+          <text className="hexbg" x="330" y="100" style={{ fontSize: 12 }}><HexNoise n={16} every={120} /></text>
+          <text className="mini-txt amber-txt" x="385" y="124">sha256</text>
         </g>
+        <text className="lbl acid-txt flick" x="385" y="190" style={{ animationDelay: '1900ms' }}>✓ yours</text>
+        <text className="lbl" x="135" y="190">12 words, on paper</text>
       </>
     ),
   },
@@ -185,7 +280,7 @@ const SCENES: { title: string; caption: ReactNode; art: ReactNode }[] = [
 export function ExplainerFilm() {
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const DUR = 6000;
+  const DUR = 7000;
   useEffect(() => {
     if (!playing) return;
     const t = setTimeout(() => setI((n) => (n + 1) % SCENES.length), DUR);
@@ -197,19 +292,21 @@ export function ExplainerFilm() {
       <div className="film-body">
         <div>
           <div className="film-stage" key={i}>
+            <span className="rec">● REC · scene_{String(i + 1).padStart(2, '0')}.svg</span>
             <svg viewBox="0 0 480 270" className="film-svg">{s.art}</svg>
           </div>
         </div>
         <div className="film-side">
           <div className="film-top">
-            <span className="film-tag">Scene {i + 1} of {SCENES.length}</span>
+            <span className="film-tag">{String(i + 1).padStart(2, '0')} / {String(SCENES.length).padStart(2, '0')} · <Cipher key={s.title} text={s.title.toUpperCase()} ms={500} /></span>
             <button className="film-play" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause' : 'Play'}>{playing ? '❚❚ pause' : '▶ play'}</button>
           </div>
           <p className="film-caption" key={`c${i}`}>{s.caption}</p>
+          <Terminal key={`t${i}`} lines={s.term} />
           <div className="chapters">
             {SCENES.map((sc, n) => (
               <button key={sc.title} className={n === i ? 'on' : n < i ? 'done' : ''} onClick={() => setI(n)}>
-                <span className="ch-title">{n + 1}. {sc.title}</span>
+                <span className="ch-title">{String(n + 1).padStart(2, '0')} {sc.title}</span>
                 <span className="bar"><i key={`${i}-${playing}`} className={n === i && playing ? 'run' : ''} style={{ animationDuration: `${DUR}ms` }} /></span>
               </button>
             ))}

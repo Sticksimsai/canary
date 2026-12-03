@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, Coin, usd, ago } from '../api';
 import { useCanary } from '../main';
-import { CagedCanary, ExplainerFilm, CountUp, Reveal, VaultDoor } from '../fx';
+import { CagedCanary, ExplainerFilm, CountUp, Reveal, VaultDoor, Cipher } from '../fx';
 
 export function Progress({ value, big = false }: { value: number; big?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -44,7 +44,7 @@ export default function Home() {
     <>
       <section className="hero">
         <div>
-          <span className="eyebrow">the canary in the crypto coal mine</span>
+          <span className="eyebrow"><Cipher text="the canary in the crypto coal mine" ms={1400} /></span>
           <h1>Launch memecoins that a <span className="squiggle">quantum computer<svg viewBox="0 0 300 16" preserveAspectRatio="none"><path pathLength={1} d="M2 10 Q 20 2 40 9 T 80 9 T 120 9 T 160 9 T 200 9 T 240 9 T 298 8" /></svg></span> can't rug.</h1>
           <p className="lede">Quantum computers may one day crack crypto wallets. Canary coins are built so there's nothing to crack,
             and a live alarm tells everyone the moment it happens.</p>
@@ -57,7 +57,7 @@ export default function Home() {
       </section>
 
       <div id="how" className="section-head">
-        <div><h2>How it works</h2><p>Five short scenes. Tap any step to jump.</p></div>
+        <div><h2>How it works</h2><p>Six short scenes. Tap any step to jump.</p></div>
       </div>
       <ExplainerFilm />
 
