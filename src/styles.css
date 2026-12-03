@@ -81,7 +81,10 @@ pre.code { background: #060606; border: 1px solid var(--line); padding: 14px; ov
 .status-strip .lbl { color: var(--ink); font-weight: 500; }
 .status-strip b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .status-strip a { color: var(--muted); }
-.status-strip .push { margin-left: auto; }
+.status-strip .push { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); font-weight: 500; transition: color .2s; }
+.status-strip .push svg { color: var(--gold); transition: transform .2s; }
+.status-strip .push:hover { color: var(--yellow); }
+.status-strip .push:hover svg { transform: translateX(3px); }
 .status-strip .dot, .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(69,194,122,.6); animation: ping 2.4s infinite; flex: none; display: inline-block; }
 .status-strip.tripped { background: #2a0e11; color: #ffc9cd; }
 .status-strip.tripped .dot { background: var(--red); animation: ping-red 1s infinite; }
@@ -703,3 +706,28 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
   .cx-labels { padding: 9px 18px 0; }
 }
 @media (prefers-reduced-motion: reduce) { .cx, .cx-panel, .cx-body, .cx-list > *, .cx-track b, .cx-ring { animation: none !important; } }
+
+/* ---------- Nav connect button ---------- */
+.cbtn { position: relative; display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 16px; border-radius: 3px; cursor: pointer; white-space: nowrap; overflow: hidden;
+  font: 500 14px var(--sans); color: var(--ink); background: linear-gradient(#1c1b17, #141412); border: 1px solid var(--gold-2);
+  box-shadow: 0 0 0 0 rgba(201,169,97,0), inset 0 1px 0 rgba(255,255,255,.04); transition: border-color .25s, box-shadow .25s, color .25s; }
+.cbtn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(245,200,66,.14) 50%, transparent 65%); transform: translateX(-100%); animation: sheen 5s ease-in-out infinite; pointer-events: none; }
+.cbtn:hover { border-color: var(--gold); color: #fff; box-shadow: 0 0 0 3px rgba(201,169,97,.1), 0 6px 22px -8px rgba(245,200,66,.45), inset 0 1px 0 rgba(255,255,255,.04); }
+.cbtn:active { transform: translateY(1px); }
+.cbtn[disabled] { cursor: default; opacity: .8; }
+.cbtn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 8px rgba(245,200,66,.8); flex: none; }
+.cbtn-dot.busy { animation: glow .8s ease-in-out infinite; }
+.cbtn .short { display: none; }
+.cbtn.on { border-color: var(--line-2); background: #1a1a18; padding: 0 12px; }
+.cbtn.on::after { display: none; }
+.cbtn.on:hover { border-color: #45453f; box-shadow: none; }
+.cbtn img { width: 18px; height: 18px; border-radius: 5px; }
+.cbtn-addr { font: 500 13px var(--mono); }
+.cbtn svg { color: var(--muted); transition: transform .2s; }
+.cbtn svg.up { transform: rotate(180deg); }
+.cbtn-wrap { position: relative; }
+.cbtn-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 170px; padding: 5px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 4px; box-shadow: 0 18px 50px rgba(0,0,0,.6); z-index: 60; animation: cx-body .18s ease both; }
+.cbtn-menu button { display: block; width: 100%; padding: 9px 11px; background: none; border: 0; border-radius: 3px; color: var(--muted); font: 500 13.5px var(--sans); text-align: left; cursor: pointer; }
+.cbtn-menu button:hover { background: var(--panel-2); color: var(--ink); }
+#how { scroll-margin-top: 90px; }
+@media (max-width: 760px) { .cbtn { height: 36px; padding: 0 12px; font-size: 13px; } .cbtn .long { display: none; } .cbtn .short { display: inline; } }

@@ -4,12 +4,11 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route, NavLink, Link, useLocation } from 'react-router-dom';
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
-import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import '@solana/wallet-adapter-react-ui/styles.css';
 import './styles.css';
 import { api, State, Coin, usd, compact } from './api';
 import { Mark } from './fx';
-import { ConnectProvider } from './connect';
+import { ConnectProvider, ConnectButton } from './connect';
 import Home from './pages/Home';
 import CoinPage from './pages/Coin';
 import Launch from './pages/Launch';
@@ -51,8 +50,13 @@ function Shell() {
     api<Keeper>('/api/keeper').then(setKeeper).catch(() => {});
   };
   useEffect(() => { refresh(); const t = setInterval(refresh, 15_000); return () => clearInterval(t); }, []);
-  const { pathname } = useLocation();
-  useEffect(() => { if (!location.hash) window.scrollTo(0, 0); }, [pathname]);
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (!hash) { window.scrollTo(0, 0); return; }
+    // in-page links like /#how: wait for the page to render, then scroll under the fixed nav
+    const t = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+    return () => window.clearTimeout(t);
+  }, [pathname, hash]);
   const tripped = state?.tripped;
   const fullBleed = pathname === '/';
   return (
@@ -68,7 +72,7 @@ function Shell() {
         </nav>
         <div className="nav-right">
           <a className="nav-x" href={X_URL} target="_blank" rel="noreferrer" aria-label="Qpad on X"><XIcon /></a>
-          <WalletMultiButton />
+          <ConnectButton />
         </div>
       </header>
       <Ticker coins={coins || []} />
@@ -80,7 +84,7 @@ function Shell() {
               <span className="lbl">The Qubit</span>
               <span className="long">coherent, no quantum break detected · bounty</span><span className="short">coherent ·</span> <b>{usd(state?.bountyUsdc, 2)}</b>
               {keeper && keeper.fedTotal > 0 && <span className="long">· {usd(keeper.fedTotal, 2)} fed from fees</span>}
-              <Link to="/qubit" className="push">How it works</Link>
+              <Link to="/#how" className="push">How it works <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.3" fill="none" /></svg></Link>
             </>}
       </div>
       <main key={pathname} className={fullBleed ? 'full' : ''}>

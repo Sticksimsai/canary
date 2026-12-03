@@ -211,3 +211,45 @@ function ConnectModal({ close }: { close: () => void }) {
     document.body,
   );
 }
+
+/** Nav button: "Connect to launch" when signed out, address + small menu when signed in. */
+export function ConnectButton() {
+  const { publicKey, wallet, connecting, disconnect } = useWallet();
+  const { setVisible } = React.useContext(WalletModalContext);
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', away); document.addEventListener('touchstart', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('touchstart', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+
+  if (!publicKey) {
+    return (
+      <button className="cbtn" onClick={() => setVisible(true)} disabled={connecting}>
+        <i className={connecting ? 'cbtn-dot busy' : 'cbtn-dot'} />
+        {connecting ? 'Connecting' : <><span className="long">Connect to launch</span><span className="short">Connect</span></>}
+      </button>
+    );
+  }
+  const addr = publicKey.toBase58();
+  return (
+    <div className="cbtn-wrap" ref={box}>
+      <button className="cbtn on" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {wallet && <img src={wallet.adapter.icon} alt="" />}
+        <span className="cbtn-addr">{short(addr)}</span>
+        <svg viewBox="0 0 10 6" width="9" height="6" className={open ? 'up' : ''}><path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.3" fill="none" /></svg>
+      </button>
+      {open && (
+        <div className="cbtn-menu" role="menu">
+          <button role="menuitem" onClick={() => { navigator.clipboard?.writeText(addr); setCopied(true); window.setTimeout(() => setCopied(false), 1400); }}>{copied ? 'Copied' : 'Copy address'}</button>
+          <button role="menuitem" onClick={() => { setOpen(false); setVisible(true); }}>Change wallet</button>
+          <button role="menuitem" onClick={() => { setOpen(false); disconnect().catch(() => {}); }}>Disconnect</button>
+        </div>
+      )}
+    </div>
+  );
+}
