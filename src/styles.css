@@ -535,7 +535,6 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .launch-art .cap span { color: #c9c9c2; font-size: 13.5px; }
 .how-video { position: relative; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #000; }
 .how-video video { display: block; width: 100%; height: auto; }
-.how-video .sound-btn { position: absolute; right: 14px; bottom: 14px; }
 
 /* ── docs animations ───────────────────────────────────── */
 .docfig { margin: 22px 0 26px; padding: 22px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
