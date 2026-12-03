@@ -109,7 +109,7 @@ export default function Admin() {
                 <button className="btn" style={{ marginTop: 10, marginLeft: p?.exists && !pointed ? 8 : 0 }} disabled={busy || !pointed}
                   onClick={async () => {
                     setBusy(true); setMsg('');
-                    try { const r = await api<any>('/api/admin/keeper/run', { admin: wallet }); setMsg(r.error ? `Keeper: ${r.error}` : r.skipped ? `Keeper: ${r.skipped}` : `Fed ${usd(r.fed ?? 0, 2)} to the canary, forwarded ${usd(r.forwarded ?? 0, 2)}.`); load(); }
+                    try { const r = await api<any>('/api/admin/keeper/run', { admin: wallet }); setMsg(r.error ? `Keeper: ${r.error}` : r.skipped === 'nothing to pass on' ? 'Checked: no fees to claim yet. The keeper will pick them up once coins trade.' : r.skipped ? `Keeper: ${r.skipped}` : `Fed ${usd(r.fed ?? 0, 2)} to the canary, forwarded ${usd(r.forwarded ?? 0, 2)}.`); load(); }
                     catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
                   }}>Run now</button>
               </div>
