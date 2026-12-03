@@ -42,6 +42,19 @@ if (db.resetId !== RESET_ID) {
 }
 const save = () => { fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db)); fs.renameSync(DB_FILE + '.tmp', DB_FILE); };
 
+// A new admin wallet means a new LaunchLab platform: coins from the old platform leave the listings
+// (their metadata keeps being served) and the keeper's cycle history starts again.
+const PREV_ADMIN = db.adminWallet || 'E3NFYwC2hnTmXTQsktCrMJDPeoJtWF7CXXjcYimpzNSJ'; // the first platform's admin
+if (ADMIN_WALLET && db.adminWallet !== ADMIN_WALLET.toBase58()) {
+  if (PREV_ADMIN !== ADMIN_WALLET.toBase58()) {
+    Object.assign(db.archived, db.coins); db.coins = {};
+    db.retiredPlatforms = [...(db.retiredPlatforms || []), { admin: PREV_ADMIN, at: Date.now() }];
+    if (db.keeper) db.keeper.runs = [];
+  }
+  db.adminWallet = ADMIN_WALLET.toBase58();
+  fs.mkdirSync(DATA_DIR, { recursive: true }); save();
+}
+
 const connection = new Connection(RPC_URL, 'confirmed');
 const TRIPWIRE = deriveTripwire();
 const TRIPWIRE_ATA = getAssociatedTokenAddressSync(USDC_MINT, TRIPWIRE.address, true);
