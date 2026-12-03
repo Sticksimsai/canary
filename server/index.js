@@ -240,15 +240,21 @@ app.post('/api/upload', upload.single('image'), wrap(async (req, res) => {
   fs.writeFileSync(path.join(DATA_DIR, 'media', name), f.buffer);
   res.json({ url: `${baseUrl(req)}/media/${name}` });
 }));
+app.use('/media', (_req, res, next) => { res.set('Access-Control-Allow-Origin', '*'); next(); });
 app.use('/media', express.static(path.join(DATA_DIR, 'media'), { maxAge: '30d', immutable: true }));
 
 app.get('/meta/:mint.json', (req, res) => {
   const c = db.coins[req.params.mint] || db.pending[req.params.mint] || db.archived[req.params.mint];
   if (!c) return res.status(404).json({ error: 'not found' });
+  // Read by wallets, explorers and trading terminals. The X link is given in both places they look for it:
+  // top-level "twitter" (the pump.fun / Raydium layout) and "extensions" (the older Solana token layout).
+  const site = `${baseUrl(req)}/coin/${c.mint}`;
+  res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=60' });
   res.json({
-    name: c.name, symbol: c.symbol, description: c.description, image: onSite(c.image),
-    twitter: c.twitter || undefined, website: `${baseUrl(req)}/coin/${c.mint}`, createdOn: `${baseUrl(req)}`,
-    external_url: `${baseUrl(req)}/coin/${c.mint}`,
+    name: c.name, symbol: c.symbol, description: c.description || '', image: onSite(c.image), showName: true,
+    createdOn: `${baseUrl(req)}`, website: site, external_url: site,
+    ...(c.twitter ? { twitter: c.twitter } : {}),
+    extensions: { website: site, ...(c.twitter ? { twitter: c.twitter } : {}) },
   });
 });
 
