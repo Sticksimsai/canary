@@ -15,10 +15,9 @@ export default function Launch() {
   const nav = useNavigate();
   const { publicKey, signTransaction } = useWallet();
   const { setVisible } = useWalletModal();
-  const [f, setF] = useState({ name: '', symbol: '', description: '', twitter: '', devBuy: '' });
+  const [f, setF] = useState({ name: '', symbol: '', twitter: '', devBuy: '' });
   const [image, setImage] = useState('');
   const [preview, setPreview] = useState('');
-  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
   const set = (k: keyof typeof f) => (e: any) => setF({ ...f, [k]: e.target.value });
@@ -47,11 +46,14 @@ export default function Launch() {
     } catch (e: any) { setErr(e.message); } finally { setBusy(''); }
   }
 
-  if (state?.tripped) return <div className="tripped-box">The alarm has gone off, so launches are closed.</div>;
+  if (state?.tripped) return <div className="narrow"><div className="tripped-box">The Qubit has collapsed, so launches are closed.</div></div>;
   const closed = state && !state.configKey;
   const ready = !!image && !!f.name && !!f.symbol;
   const typed = !!(f.name || f.symbol || preview);
-  const show = { name: f.name || 'your coin', symbol: f.symbol || 'TICKER', description: f.description, image: preview };
+  const show = { name: f.name || 'your coin', symbol: f.symbol || 'TICKER', description: '', image: preview };
+  const dev = Number(f.devBuy) || 0;
+  const xOk = !f.twitter || /^(https?:\/\/)?(www\.)?(x|twitter)\.com\/.+/i.test(f.twitter.trim());
+  const missing = [!f.name && 'a name', !f.symbol && 'a ticker', !image && 'an image'].filter(Boolean) as string[];
 
   return (
     <div className="launch-wrap">
@@ -60,49 +62,65 @@ export default function Launch() {
         <h1 className="pump-title">Launch a <em>new</em> coin</h1>
         {closed && <div className="note sticker">Launches open very soon.</div>}
 
-        <label className="pf">name
-          <input value={f.name} maxLength={32} onChange={set('name')} placeholder="Post Quantum Coin" />
-        </label>
-        <label className="pf">ticker
-          <div className="ticker-input"><span>$</span><input value={f.symbol} maxLength={10} placeholder="PQC" onChange={(e) => setF({ ...f, symbol: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })} /></div>
-        </label>
-        <label className="pf"><span className="pf-l">description <em>optional</em></span>
-          <textarea value={f.description} maxLength={500} rows={3} onChange={set('description')} placeholder="what's the story?" />
-        </label>
-        <label className="pf">image
-          <div className={preview ? 'pf-drop has' : 'pf-drop'} onClick={() => document.getElementById('file')?.click()}
-            onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}>
-            {preview ? <img src={preview} alt="" /> : <span>drag an image here, or <u>choose a file</u><br /><small>png, jpg, gif or webp · max 4mb</small></span>}
+        <section className="lstep">
+          <header><i>1</i><div><b>Your coin</b><span>Permanent once launched.</span></div></header>
+          <div className="ident">
+            <div className={preview ? 'pf-drop sq has' : 'pf-drop sq'} onClick={() => document.getElementById('file')?.click()}
+              onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}>
+              {preview ? <img src={preview} alt="" /> : <span><u>Add image</u><br /><small>png, jpg, gif, webp<br />max 4mb</small></span>}
+            </div>
+            <input id="file" type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+            <div className="ident-fields">
+              <label className="pf">name
+                <input value={f.name} maxLength={32} onChange={set('name')} placeholder="Post Quantum Coin" />
+              </label>
+              <label className="pf">ticker
+                <div className="ticker-input"><span>$</span><input value={f.symbol} maxLength={10} placeholder="PQC" onChange={(e) => setF({ ...f, symbol: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })} /></div>
+              </label>
+            </div>
           </div>
-          <input id="file" type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-        </label>
+        </section>
 
-        <label className="pf"><span className="pf-l">dev buy <em>optional</em></span>
+        <section className="lstep">
+          <header><i>2</i><div><b>Links</b><span>Shown on the coin page and in its metadata.</span></div></header>
+          <label className="pf"><span className="pf-l">X <em>optional, you can add or change it later</em></span>
+            <div className={xOk ? 'ticker-input' : 'ticker-input bad'}><span className="xi">𝕏</span><input value={f.twitter} onChange={set('twitter')} placeholder="x.com/yourcoin or a post link" /></div>
+            {!xOk && <small className="pf-help" style={{ color: 'var(--red)' }}>That doesn't look like an x.com link.</small>}
+          </label>
+          <label className="pf"><span className="pf-l">Website <em>set for you</em></span>
+            <div className="locked-field"><span className="mono">{location.host}/coin/&lt;your coin&gt;</span><span className="lock">locked</span></div>
+            <small className="pf-help">Always the coin's own page on Qpad, so the link can't be swapped for a scam site.</small>
+          </label>
+        </section>
+
+        <section className="lstep">
+          <header><i>3</i><div><b>Dev buy</b><span>Optional. Bought inside your launch, so nobody gets in before you.</span></div></header>
+          <div className="presets dev">
+            {[0, 25, 100, 250, 500].map((v) => (
+              <button key={v} type="button" className={dev === v ? 'on' : ''} onClick={() => setF({ ...f, devBuy: v ? String(v) : '' })}>{v ? `$${v}` : 'None'}</button>
+            ))}
+          </div>
           <div className="ticker-input"><input inputMode="decimal" value={f.devBuy} placeholder="0" onChange={(e) => setF({ ...f, devBuy: e.target.value.replace(/[^0-9.]/g, '') })} /><span>USDC</span></div>
-          <small className="pf-help">{Number(f.devBuy) > 0
-            ? <>You'd get about {(devTokens(Number(f.devBuy)) / 1e6).toFixed(1)}M ${f.symbol || 'TICKER'} ({(devTokens(Number(f.devBuy)) / 1e7).toFixed(1)}% of supply), bought as part of your launch.</>
-            : 'Buy your own coin as part of the launch. Leave empty to skip.'}</small>
-        </label>
+          <div className="dev-est">
+            {dev > 0
+              ? <><div><span>You get about</span><b>{(devTokens(dev) / 1e6).toFixed(1)}M ${f.symbol || 'TICKER'}</b></div><div><span>Share of supply</span><b>{(devTokens(dev) / 1e7).toFixed(2)}%</b></div><div><span>Market cap after</span><b>${Math.round(4000 * Math.pow(1 + (dev * 0.985) / 4444, 2)).toLocaleString()}</b></div></>
+              : <div><span>No dev buy</span><b>The coin starts at a $4,000 market cap with nothing held by you.</b></div>}
+          </div>
+        </section>
 
-        <button className="more" onClick={() => setMore(!more)}>{more ? 'hide more options ↑' : 'show more options ↓'}</button>
-        {more && (
-          <>
-            <label className="pf"><span className="pf-l">x link <em>optional</em></span>
-              <input value={f.twitter} onChange={set('twitter')} placeholder="https://x.com/yourcoin" />
-            </label>
-            <label className="pf"><span className="pf-l">website <em>set for you</em></span>
-              <div className="locked-field"><span className="mono">{location.host}/coin/&lt;your coin&gt;</span><span className="lock">locked</span></div>
-              <small className="pf-help">Every coin's website points to its own page on Qpad, so links can't be swapped for scam sites.</small>
-            </label>
-          </>
-        )}
-
-        <p className="pf-tip">tip: name, ticker and image can't be changed after launch</p>
-        <button className="btn primary full pf-go" disabled={!!busy || !!closed || !ready} onClick={launch}>
-          {busy || (!publicKey ? 'connect wallet' : 'launch coin')}
-        </button>
-        {err && <p className="msg">{err}</p>}
-        <p className="small muted pf-foot">Free to launch, just Solana network fees. You earn 0.5% of every trade on your coin.</p>
+        <section className="lstep last">
+          <header><i>4</i><div><b>Launch</b><span>One approval in your wallet.</span></div></header>
+          <ul className="review">
+            <li><span>Pair</span><b>USDC</b></li>
+            <li><span>Supply</span><b>1,000,000,000, fixed</b></li>
+            <li><span>Cost</span><b>{dev > 0 ? `$${dev.toLocaleString()} USDC dev buy + network fees` : 'Network fees only'}</b></li>
+            <li><span>You earn</span><b>0.5% of every trade</b></li>
+          </ul>
+          <button className="btn primary full pf-go" disabled={!!busy || !!closed || (!!publicKey && (!ready || !xOk))} onClick={launch}>
+            {busy || (!publicKey ? 'Connect wallet' : !ready ? `Add ${missing.join(', ')}` : 'Launch coin')}
+          </button>
+          {err && <p className="msg">{err}</p>}
+        </section>
       </div>
 
       <aside className="launch-side">
@@ -121,7 +139,7 @@ export default function Launch() {
                   <div className="by">created by you · just now</div>
                   <div className="mcap">market cap: $4,000</div>
                   <div className="nm"><b>{show.name}</b> <span className="mono">(${show.symbol})</span></div>
-                  {show.description && <p className="desc">{show.description}</p>}
+                  {dev > 0 && <p className="desc">dev holds about {(devTokens(dev) / 1e7).toFixed(2)}%</p>}
                 </div>
               </div>
               <Progress value={0.03} />
