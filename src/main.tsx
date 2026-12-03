@@ -4,11 +4,12 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route, NavLink, Link, useLocation } from 'react-router-dom';
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
-import { WalletModalProvider, WalletMultiButton } from '@solana/wallet-adapter-react-ui';
+import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import '@solana/wallet-adapter-react-ui/styles.css';
 import './styles.css';
 import { api, State, Coin, usd, compact } from './api';
 import { Mark } from './fx';
+import { ConnectProvider } from './connect';
 import Home from './pages/Home';
 import CoinPage from './pages/Coin';
 import Launch from './pages/Launch';
@@ -118,9 +119,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ConnectionProvider endpoint="https://api.mainnet-beta.solana.com">
       <WalletProvider wallets={wallets} autoConnect>
-        <WalletModalProvider>
+        <ConnectProvider>
           <BrowserRouter><Shell /></BrowserRouter>
-        </WalletModalProvider>
+        </ConnectProvider>
       </WalletProvider>
     </ConnectionProvider>
   </React.StrictMode>,
