@@ -1,0 +1,467 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Caveat; src: url(node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2); font-weight: 700; }
+@font-face { font-family: Caveat; src: url(node_modules/@fontsource/caveat/files/caveat-latin-400-normal.woff2); font-weight: 400; }
+@font-face { font-family: Bricolage; src: url(node_modules/@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff2); font-weight: 800; }
+html, body { margin: 0; background: #000; }
+canvas { display: block; }
+</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import rough from './node_modules/roughjs/bundled/rough.esm.js';
+const Q = new URLSearchParams(location.search); const W = +(Q.get('w') || 1280), H = +(Q.get('h') || 720), FPS = 30;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+const rc = rough.canvas(cv);
+const INK = '#1d1b16', YEL = '#ffcd2e', WING = '#f2b705', ORG = '#ff8a3d', RED = '#e5484d', PAPER = '#f6f0e1', GREEN = '#5fbf7f', GOLD = '#d9a441', DUSK = '#2b2620';
+
+// scene timeline (seconds)
+export const SCENES = [
+  ['mine', 0, 6.5], ['quiet', 6.5, 12.5], ['threat', 12.5, 19], ['jar', 19, 25.5], ['alarm', 25.5, 32], ['end', 32, 38.5],
+];
+const WIPE = 0.4;
+
+// ── helpers ──────────────────────────────────────────────
+let SEED = 1;
+const o = (x = {}) => ({ seed: SEED, roughness: 1.35, bowing: 1.2, stroke: INK, strokeWidth: 3, ...x });
+const crayon = (fill, x = {}) => o({ fill, fillStyle: 'hachure', hachureGap: 3.2, fillWeight: 2.4, hachureAngle: -41, ...x });
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const ease = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const outBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const rnd = (i) => { const x = Math.sin(i * 127.1 + SEED * 311.7) * 43758.5453; return x - Math.floor(x); };
+const srnd = (i) => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); }; // stable
+
+// paper texture, made once
+const paper = document.createElement('canvas'); paper.width = W; paper.height = H;
+{ const p = paper.getContext('2d'); p.fillStyle = PAPER; p.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9000; i++) { p.fillStyle = `rgba(80,60,30,${srnd(i) * .06})`; p.fillRect(srnd(i + .1) * W, srnd(i + .2) * H, 1.5, 1.5); }
+  for (let i = 0; i < 40; i++) { p.strokeStyle = 'rgba(120,100,60,.05)'; p.lineWidth = 1; p.beginPath(); const y = srnd(i + 9) * H; p.moveTo(0, y); p.bezierCurveTo(W * .3, y + 8, W * .6, y - 8, W, y + 4); p.stroke(); }
+  const g = p.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .95); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(60,40,10,.18)'); p.fillStyle = g; p.fillRect(0, 0, W, H); }
+
+function handText(str, x, y, size, t, t0, dur, { color = INK, align = 'center', weight = 700, font = 'Caveat', rot = 0 } = {}) {
+  const p = clamp((t - t0) / dur); if (p <= 0) return;
+  ctx.save(); ctx.font = `${weight} ${size}px ${font}`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const w = ctx.measureText(str).width; const x0 = align === 'center' ? x - w / 2 : x;
+  ctx.translate(x0, y); ctx.rotate(rot + (rnd(5) - .5) * .006);
+  ctx.beginPath(); ctx.rect(-10, -size * 1.2, (w + 20) * p, size * 1.8); ctx.clip();
+  ctx.fillStyle = color; ctx.fillText(str, 0, 0); ctx.restore();
+}
+function caption(str, t, t0, line2, top = false) {
+  const p = clamp((t - t0) / .35);
+  if (p <= 0) return;
+  ctx.save(); ctx.globalAlpha = p;
+  ctx.font = '700 46px Caveat';
+  const w = Math.max(ctx.measureText(str).width, line2 ? ctx.measureText(line2).width : 0) + 70;
+  const h = line2 ? 118 : 72, y = top ? 8 : H - h - 26;
+  rc.rectangle(W / 2 - w / 2, y, w, h, o({ fill: '#fffaf0', fillStyle: 'solid', strokeWidth: 2.5, roughness: 1.1 }));
+  ctx.restore();
+  handText(str, W / 2, y + 50, 46, t, t0 + .1, Math.max(.6, str.length * .035));
+  if (line2) handText(line2, W / 2, y + 98, 46, t, t0 + .1 + str.length * .035, Math.max(.6, line2.length * .035));
+}
+
+// ── characters ───────────────────────────────────────────
+function canary(cx, cy, s, t, mood = 'sing') {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  const squawk = mood === 'squawk', quiet = mood === 'quiet';
+  const bob = squawk ? Math.abs(Math.sin(t * 18)) * -10 : quiet ? 3 : Math.sin(t * 4) * 2.5;
+  ctx.translate(0, bob);
+  if (squawk) { ctx.rotate(Math.sin(t * 30) * .06); ctx.scale(1.08, 1.08); }
+  // tail
+  rc.polygon([[-24, 6], [-56, 30], [-44, 10], [-60, 8]], crayon(YEL));
+  // legs
+  rc.line(-4, 20, -6, 37, o({ stroke: ORG, strokeWidth: 3.2 })); rc.line(9, 20, 11, 37, o({ stroke: ORG, strokeWidth: 3.2 }));
+  // body
+  rc.ellipse(0, 0, 66, 50, crayon(YEL));
+  rc.arc(0, 4, 40, 26, .3, Math.PI - .3, false, o({ strokeWidth: 2.2 }));
+  // head (droops when quiet)
+  ctx.save(); ctx.translate(26, -26);
+  if (quiet) ctx.rotate(.35); else ctx.rotate(Math.sin(t * 1.3) > .85 ? -.2 : 0);
+  rc.circle(0, 0, 36, crayon(YEL));
+  rc.curve([[-8, -16], [-10, -27], [-2, -21], [0, -30], [4, -18]], o({ strokeWidth: 2.2 }));
+  const open = squawk || (mood === 'sing' && Math.sin(t * 9) > .3);
+  if (open) { rc.polygon([[15, -6], [34, -12], [16, 1]], o({ fill: ORG, fillStyle: 'solid', strokeWidth: 2.4 }));
+              rc.polygon([[15, 3], [31, 12], [16, 7]], o({ fill: ORG, fillStyle: 'solid', strokeWidth: 2.4 })); }
+  else rc.polygon([[15, -5], [31, 1], [15, 6]], o({ fill: ORG, fillStyle: 'solid', strokeWidth: 2.4 }));
+  const blink = (t % 3.7) < .12 || quiet;
+  if (blink) rc.line(2, -4, 10, -4, o({ strokeWidth: 2.4 })); else { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(6, -4, squawk ? 4 : 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,140,120,.55)'; ctx.beginPath(); ctx.arc(-1, 6, 4, 0, 7); ctx.fill();
+  ctx.restore();
+  // wing
+  ctx.save(); ctx.translate(-18, -6);
+  const flap = squawk ? Math.sin(t * 40) * .7 : (t % 4) > 3.6 ? Math.sin((t % 4 - 3.6) * 30) * .4 : 0;
+  ctx.rotate(-Math.abs(flap));
+  rc.path('M 0 0 Q 22 -14 40 6 Q 18 22 0 0 Z', crayon(WING, { hachureAngle: 50 }));
+  ctx.restore();
+  if (squawk) for (let i = 0; i < 6; i++) { const a = -1.2 + i * .45; rc.line(Math.cos(a) * 70, Math.sin(a) * 60 - 10, Math.cos(a) * 92, Math.sin(a) * 80 - 10, o({ stroke: RED, strokeWidth: 3 })); }
+  ctx.restore();
+}
+function notes(cx, cy, t, s = 1) {
+  ctx.save(); ctx.font = `700 ${34 * s}px Caveat`; ctx.fillStyle = INK;
+  for (let i = 0; i < 3; i++) { const k = ((t * .55 + i / 3) % 1); ctx.globalAlpha = Math.sin(k * Math.PI);
+    ctx.fillText(i % 2 ? '♫' : '♪', cx + k * 46 * s + i * 8, cy - k * 70 * s); }
+  ctx.restore();
+}
+function cage(cx, topY, s, t, swingAmp = .03, mood = 'sing') {
+  ctx.save(); ctx.translate(cx, topY); ctx.rotate(Math.sin(t * 1.6) * swingAmp); ctx.scale(s, s);
+  rc.path('M 0 0 Q 10 8 0 16 L 0 26', o());
+  rc.path('M -72 210 L -72 100 Q -72 26 0 26 Q 72 26 72 100 L 72 210', o());
+  for (const x of [-50, -26, 0, 26, 50]) { const top = 100 - Math.sqrt(Math.max(0, 72 * 72 - x * x)) + 2; rc.line(x, 210, x, top, o({ strokeWidth: 2 })); }
+  rc.line(-72, 100, 72, 100, o({ strokeWidth: 2 }));
+  rc.line(-56, 176, 56, 176, o({ strokeWidth: 3.2 }));
+  canary(0, 140, .95, t, mood);
+  rc.rectangle(-84, 208, 168, 18, crayon('#c9a46a', { hachureGap: 4 }));
+  ctx.restore();
+}
+function lantern(cx, topY, t, glow = 1) {
+  ctx.save(); ctx.translate(cx, topY); ctx.rotate(Math.sin(t * 1.4 + 1) * .08);
+  if (glow > 0) { const g = ctx.createRadialGradient(0, 70, 5, 0, 70, 220); g.addColorStop(0, `rgba(255,200,80,${.55 * glow})`); g.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = g; ctx.fillRect(-240, -150, 480, 460); }
+  rc.line(0, 0, 0, 30, o());
+  rc.path('M -14 30 Q 0 18 14 30', o());
+  rc.rectangle(-22, 34, 44, 12, crayon(DUSK));
+  rc.polygon([[-20, 46], [20, 46], [26, 100], [-26, 100]], o({ fill: glow > .2 ? '#ffe7a0' : '#d8cfb8', fillStyle: 'solid' }));
+  if (glow > .2) { ctx.fillStyle = `rgba(255,150,40,${glow})`; ctx.beginPath(); ctx.ellipse(0, 78 + Math.sin(t * 20) * 2, 6, 11, 0, 0, 7); ctx.fill(); }
+  rc.line(0, 46, 0, 100, o({ strokeWidth: 1.6 }));
+  rc.rectangle(-28, 100, 56, 12, crayon(DUSK));
+  ctx.restore();
+}
+function mineBackdrop(t, dark = 0) {
+  // rock walls with cross-hatching
+  const rock = (pts, ang) => rc.polygon(pts, o({ fill: '#8a7a60', fillStyle: 'cross-hatch', hachureGap: 11, fillWeight: 1.3, hachureAngle: ang, strokeWidth: 2.5 }));
+  rock([[0, 0], [W, 0], [W, 120], [960, 140], [700, 110], [420, 135], [200, 115], [0, 130]], 20);
+  rock([[0, 130], [140, 160], [170, 720], [0, 720]], 60);
+  rock([[W, 120], [1130, 165], [1110, 720], [W, 720]], -60);
+  // floor + rails
+  rc.polygon([[140, 560], [1130, 560], [W, 720], [0, 720]], o({ fill: '#b7a57e', fillStyle: 'hachure', hachureGap: 14, fillWeight: 1.2, hachureAngle: 5, strokeWidth: 2 }));
+  rc.line(420, 560, 260, 720, o({ strokeWidth: 4 })); rc.line(860, 560, 1020, 720, o({ strokeWidth: 4 }));
+  for (let i = 0; i < 6; i++) { const y = 575 + i * 28, k = (y - 560) / 160; rc.line(420 - 160 * k - 10, y, 860 + 160 * k + 10, y, o({ strokeWidth: 3, stroke: '#6b4f2a' })); }
+  // timber frame
+  const beam = (x, y, w, h) => rc.rectangle(x, y, w, h, crayon('#a8773f', { hachureGap: 5, hachureAngle: 80 }));
+  beam(190, 150, 34, 420); beam(1056, 150, 34, 420); beam(160, 128, 960, 34);
+  // mine cart full of coal
+  rc.polygon([[520, 470], [760, 470], [735, 560], [545, 560]], crayon('#7d8a8f', { hachureGap: 5, hachureAngle: 70 }));
+  for (let i = 0; i < 7; i++) rc.circle(548 + i * 31, 466 - (i % 2) * 10, 34, crayon('#3a352c', { hachureGap: 3 }));
+  rc.circle(575, 566, 30, o({ fill: '#3a352c', fillStyle: 'solid' })); rc.circle(705, 566, 30, o({ fill: '#3a352c', fillStyle: 'solid' }));
+  // pickaxe leaning on the right beam
+  rc.line(1000, 560, 1050, 380, o({ stroke: '#a8773f', strokeWidth: 6 }));
+  rc.path('M 1012 392 Q 1050 360 1092 398', o({ strokeWidth: 5 }));
+  if (dark > 0) { ctx.fillStyle = `rgba(20,16,10,${dark})`; ctx.fillRect(0, 0, W, H); }
+}
+function quantumComputer(cx, bottomY, s, t, glow = 0) {
+  ctx.save(); ctx.translate(cx, bottomY); ctx.scale(s, s);
+  // hanging cables from the top
+  for (let i = -2; i <= 2; i++) rc.line(i * 26, -900, i * 26 + Math.sin(t * 2 + i) * 3, -330, o({ strokeWidth: 2.2 }));
+  const tiers = [[-330, 230], [-250, 190], [-175, 150], [-105, 110], [-40, 74]];
+  tiers.forEach(([y, w], i) => {
+    rc.ellipse(0, y, w, 26, crayon(GOLD, { hachureGap: 3.6 }));
+    if (i < tiers.length - 1) {
+      const ny = tiers[i + 1][0];
+      for (let k = -2; k <= 2; k++) { const x = k * w * .18; rc.curve([[x, y + 10], [x * .9 + Math.sin(k + t) * 4, (y + ny) / 2], [x * .7, ny - 10]], o({ stroke: '#8a5a12', strokeWidth: 2.2 })); }
+    }
+  });
+  rc.circle(0, -10, 30, crayon(GOLD));
+  if (glow > 0) { const g = ctx.createRadialGradient(0, -10, 2, 0, -10, 120); g.addColorStop(0, `rgba(140,120,255,${.55 * glow})`); g.addColorStop(1, 'rgba(140,120,255,0)'); ctx.fillStyle = g; ctx.fillRect(-140, -140, 280, 260); }
+  ctx.restore();
+}
+function wallet(cx, cy, t, shake = 0, i = 0) {
+  ctx.save(); ctx.translate(cx + Math.sin(t * 40 + i) * shake * 4, cy);
+  rc.rectangle(-60, -40, 120, 80, crayon('#c98d5a', { hachureGap: 4.5, hachureAngle: 30 }));
+  rc.rectangle(10, -16, 50, 32, o({ fill: '#fffaf0', fillStyle: 'solid', strokeWidth: 2.4 }));
+  rc.circle(34, 0, 10, o({ fill: INK, fillStyle: 'solid', strokeWidth: 1 }));
+  // the little key beside it
+  ctx.translate(0, 70); ctx.rotate(Math.sin(t * 30 + i) * shake * .4);
+  rc.circle(-24, 0, 18, o({ strokeWidth: 2.6 })); rc.line(-15, 0, 22, 0, o({ strokeWidth: 2.6 })); rc.line(14, 0, 14, 9, o({ strokeWidth: 2.6 })); rc.line(22, 0, 22, 7, o({ strokeWidth: 2.6 }));
+  ctx.restore();
+}
+function jar(cx, baseY, s, t, lidOff = 0) {
+  ctx.save(); ctx.translate(cx, baseY); ctx.scale(s, s);
+  // coins inside
+  for (let i = 0; i < 22; i++) { const col = i % 5, row = Math.floor(i / 5); const x = -64 + col * 32 + (row % 2) * 14, y = -26 - row * 30;
+    rc.ellipse(x, y, 34, 16, crayon('#7fd39a', { hachureGap: 3.2, hachureAngle: 20 + i * 7 })); }
+  rc.rectangle(-52, -186, 104, 40, o({ fill: '#fffaf0', fillStyle: 'solid', strokeWidth: 2.4 }));
+  ctx.font = '800 26px Bricolage'; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText('USDC', 0, -157);
+  // glass
+  rc.path('M -96 -200 Q -104 -120 -96 0 Q -96 12 -82 12 L 82 12 Q 96 12 96 0 Q 104 -120 96 -200', o({ strokeWidth: 3.4 }));
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-74, -170); ctx.quadraticCurveTo(-80, -100, -74, -40); ctx.stroke();
+  // lid (no keyhole)
+  ctx.save(); ctx.translate(lidOff * 700, -lidOff * 760 - 214); ctx.rotate(lidOff * 3.4);
+  rc.rectangle(-108, -20, 216, 34, crayon('#9c9c9c', { hachureGap: 4 }));
+  ctx.restore();
+  ctx.restore();
+}
+function zap(x1, y1, x2, y2, p) {
+  if (p <= 0) return;
+  const pts = [[x1, y1]]; const n = 7;
+  for (let i = 1; i < n; i++) { const k = i / n; pts.push([x1 + (x2 - x1) * k + (rnd(i) - .5) * 60, y1 + (y2 - y1) * k + (rnd(i + 9) - .5) * 40]); }
+  pts.push([x2, y2]);
+  const m = Math.max(2, Math.ceil(pts.length * p));
+  rc.linearPath(pts.slice(0, m), o({ stroke: '#7a5cff', strokeWidth: 7, roughness: .8 }));
+  rc.linearPath(pts.slice(0, m), o({ stroke: '#fff', strokeWidth: 2, roughness: .8 }));
+}
+function stamp(str, cx, cy, p) {
+  if (p <= 0) return;
+  const sc = p < 1 ? 2.4 - 1.4 * outBack(p) : 1;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.12); ctx.scale(sc, sc); ctx.globalAlpha = clamp(p * 3);
+  ctx.font = '800 64px Bricolage'; const w = ctx.measureText(str).width + 50;
+  rc.rectangle(-w / 2, -48, w, 92, o({ stroke: RED, strokeWidth: 6, roughness: 1.6 }));
+  ctx.fillStyle = RED; ctx.textAlign = 'center'; ctx.fillText(str, 0, 22);
+  ctx.restore();
+}
+function footprint(x, y, left, p) {
+  if (p <= 0) return; ctx.save(); ctx.globalAlpha = clamp(p * 3); ctx.translate(x, y); ctx.rotate(left ? -.15 : .15);
+  rc.ellipse(0, 0, 40, 18, o({ fill: "#3d3122", fillStyle: "solid", strokeWidth: 1.5 })); rc.ellipse(-30, 0, 18, 15, o({ fill: '#5b4a30', fillStyle: 'solid', strokeWidth: 1.5 }));
+  ctx.restore();
+}
+function wipe(p, dir) {
+  // yellow crayon scribble covering the frame; dir 1 = covering, -1 = uncovering
+  if (p <= 0 || p >= 1 && dir < 0) return;
+  ctx.save();
+  const cover = dir > 0 ? ease(p) : 1 - ease(p);
+  const n = 9;
+  for (let i = 0; i < n; i++) {
+    const y = (i + .5) * (H / n);
+    const x0 = dir > 0 ? -120 : W * (1 - cover) - 120 + (dir < 0 ? W * 0 : 0);
+    const len = (W + 240) * cover;
+    const xs = dir > 0 ? x0 : W + 120 - len;
+    rc.line(xs, y + (rnd(i) - .5) * 20, xs + len, y + (rnd(i + 4) - .5) * 20, o({ stroke: YEL, strokeWidth: 110, roughness: 2.5 }));
+  }
+  ctx.restore();
+}
+
+// ── scenes ───────────────────────────────────────────────
+function drawScene(name, t, lt, dur) {
+  switch (name) {
+    case 'mine': {
+      const z = 1 + lt * .008; ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+      mineBackdrop(t); lantern(330, 162, t, 1); cage(860, 162, 1.18, t, .035, 'sing'); notes(920, 300, t, 1.2);
+      ctx.restore();
+      caption('Miners used to carry a canary underground.', lt, .5);
+      break;
+    }
+    case 'quiet': {
+      const qT = 1.2;
+      const flick = lt < qT ? 1 : clamp(1 - (lt - qT) * .5) * (.6 + .4 * (rnd(3) > .5 ? 1 : .3));
+      mineBackdrop(t, clamp((lt - qT) * .12, 0, .35)); lantern(330, 162, t, flick);
+      const mood = lt < qT ? 'sing' : 'quiet';
+      cage(860, 162, 1.18, t, .01, mood); if (mood === 'sing') notes(920, 300, t, 1.2);
+      if (lt > qT + .3) handText('…', 960, 330, 70, lt, qT + .3, .4);
+      for (let i = 0; i < 8; i++) footprint(330 + i * 95, 660 - (i % 2) * 30, i % 2 === 0, (lt - 2.4 - i * .22) / .2);
+      caption('If it stopped singing, everyone got out.', lt, .5, lt > 2.6 ? 'Fast.' : undefined, true);
+      break;
+    }
+    case 'threat': {
+      const d = ease(prog(lt, .3, 4.2));
+      const shake = prog(lt, 2.8, 4.5);
+      const xs = [190, 420, 650, 880, 1110];
+      xs.forEach((x, i) => wallet(x, 470, t, shake, i));
+      quantumComputer(640, -40 + d * 330, .95, t, prog(lt, 3.2, 4.6));
+      ctx.save(); ctx.globalAlpha = .9 * d;
+      ctx.fillStyle = 'rgba(29,27,22,.12)'; ctx.beginPath(); ctx.ellipse(640, 560, 300 * d, 26 * d, 0, 0, 7); ctx.fill(); ctx.restore();
+      handText('quantum computer', 920, 150 + d * 60, 38, lt, 2, .8, { rot: -.05 });
+      handText('everyone’s wallet keys', 650, 395, 36, lt, 3.4, .9, { color: '#5b4a30' });
+      caption('Crypto’s coal mine: quantum computers', lt, .5, 'that could one day crack wallet keys.');
+      break;
+    }
+    case 'jar': {
+      const inP = outBack(prog(lt, .2, .9));
+      ctx.save(); ctx.translate(640, 520); ctx.scale(inP, inP); ctx.translate(-640, -520);
+      jar(640, 520, 1, t, 0);
+      ctx.restore();
+      if (lt > .9) { canary(650, 266 - 8, 1.05, t, 'sing'); notes(700, 220, t); }
+      handText('a wallet with', 330, 250, 40, lt, 1.6, .5, { rot: -.06 }); handText('no key at all', 330, 296, 40, lt, 2.0, .5, { rot: -.06 });
+      if (lt > 2.4) rc.curve([[420, 300], [470, 330], [520, 320]], o({ strokeWidth: 2.6 }));
+      if (lt > 2.6) rc.linearPath([[506, 308], [522, 320], [504, 330]], o({ strokeWidth: 2.6 }));
+      handText('USDC bounty', 960, 420, 40, lt, 2.8, .6, { rot: .05 });
+      if (lt > 3.3) rc.curve([[880, 410], [820, 400], [770, 420]], o({ strokeWidth: 2.6 }));
+      caption('So Qanary built a canary: a USDC bounty in a wallet', lt, .4, 'nobody has the key to. Not even us.');
+      break;
+    }
+    case 'alarm': {
+      const hit = 1.6, sh = lt > hit && lt < hit + 1.2 ? (1 - (lt - hit) / 1.2) * 14 : 0;
+      ctx.save(); ctx.translate((rnd(1) - .5) * sh, (rnd(2) - .5) * sh);
+      const lid = ease(prog(lt, hit, hit + .7));
+      jar(640, 520, 1, t, lid);
+      quantumComputer(200, 230, .55, t, 1);
+      zap(240, 240, 560, 320, prog(lt, .7, hit));
+      canary(650 + (lt > hit ? -60 : 0), 258 - (lt > hit ? 30 : 0), 1.1, t, lt > hit ? 'squawk' : 'quiet');
+      if (lt > hit) handText('SQUAWK!', 820, 190, 64, lt, hit, .35, { color: RED, rot: -.1 });
+      ctx.restore();
+      if (lt > hit) { const fl = (Math.floor(lt * 4) % 2) ? .18 : 0; ctx.fillStyle = `rgba(229,72,77,${fl})`; ctx.fillRect(0, 0, W, H); }
+      stamp('TRADING PAUSED', 900, 470, prog(lt, hit + 1.1, hit + 1.45));
+      caption('If it ever opens, quantum is real.', lt, .3, lt > hit + 1.2 ? 'The alarm rings and trading pauses.' : undefined);
+      break;
+    }
+    case 'end': {
+      cage(330, 120, 1.05, t, .03, 'sing'); notes(390, 260, t, 1.1);
+      const p = outBack(prog(lt, .2, .8));
+      ctx.save(); ctx.translate(820, 330); ctx.scale(p, p);
+      ctx.font = '800 150px Bricolage'; ctx.textAlign = 'left'; const wq = ctx.measureText('q').width, wa = ctx.measureText('anary').width; ctx.fillStyle = ORG; ctx.fillText('q', -(wq + wa) / 2, 0); ctx.fillStyle = INK; ctx.fillText('anary', -(wq + wa) / 2 + wq, 0);
+      ctx.restore();
+      if (lt > .8) rc.curve([[620, 360], [720, 372], [820, 356], [920, 372], [1020, 360]], o({ stroke: RED, strokeWidth: 5 }));
+      handText('launch memecoins a quantum', 820, 440, 46, lt, .8, .8);
+      handText('computer can’t rug', 820, 490, 46, lt, 1.5, .6);
+      handText('paired with USDC · no mint keys · LP locked forever', 820, 560, 30, lt, 2.1, .9, { color: '#5b4a30', weight: 400 });
+      handText('qanary.fun', 820, 635, 52, lt, 2.9, .6, { color: '#8a5a12' });
+      break;
+    }
+  }
+}
+
+
+function qMark(cx, cy, r, t) {
+  // big orange Q: a crayon ring with a tail that doubles as the canary's perch
+  rc.circle(cx, cy, r * 2, o({ stroke: ORG, strokeWidth: r * 0.16, roughness: 1.6, bowing: 1.5 }));
+  rc.circle(cx, cy, r * 2 - 6, o({ stroke: '#e46f22', strokeWidth: 2.2, roughness: 1.8 }));
+  rc.line(cx + r * 0.35, cy + r * 0.55, cx + r * 1.02, cy + r * 1.08, o({ stroke: ORG, strokeWidth: r * 0.16, roughness: 1.4 }));
+}
+
+const hand = (str, x, y, size, { color = INK, weight = 700, align = 'center', rot = 0 } = {}) => {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.font = `${weight} ${size}px Caveat`; ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(str, 0, 0); ctx.restore();
+};
+const word = (cx, y, size, p = 1) => {
+  ctx.save(); ctx.translate(cx, y); ctx.scale(p, p);
+  ctx.font = `800 ${size}px Bricolage`; ctx.textAlign = 'left';
+  const wq = ctx.measureText('q').width, wa = ctx.measureText('anary').width, x0 = -(wq + wa) / 2;
+  ctx.fillStyle = ORG; ctx.fillText('q', x0, 0); ctx.fillStyle = INK; ctx.fillText('anary', x0 + wq, 0);
+  ctx.restore();
+};
+const card = (x, y, w, h, fill = '#fffaf0') => rc.rectangle(x, y, w, h, o({ fill, fillStyle: 'solid', strokeWidth: 3, roughness: 1.2 }));
+const bg = () => { ctx.drawImage(paper, 0, 0, W, H); };
+const vEase = (p) => p < 0 ? 0 : p > 1 ? 1 : 1 - Math.pow(1 - p, 3);
+function keyIcon(cx, cy, s, crossed = true) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  rc.circle(-26, 0, 34, o({ fill: '#ffe27a', fillStyle: 'hachure', hachureGap: 3 })); rc.line(-9, 0, 40, 0, o()); rc.line(30, 0, 30, 12, o()); rc.line(40, 0, 40, 9, o());
+  if (crossed) rc.line(-50, 34, 50, -34, o({ stroke: RED, strokeWidth: 5 }));
+  ctx.restore();
+}
+function lockIcon(cx, cy, s) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  rc.path('M -22 -6 L -22 -26 Q -22 -50 0 -50 Q 22 -50 22 -26 L 22 -6', o({ strokeWidth: 4 }));
+  rc.rectangle(-36, -8, 72, 54, crayon(YEL)); rc.line(0, 10, 0, 28, o({ strokeWidth: 4 }));
+  ctx.restore();
+}
+function coinIcon(cx, cy, s, label = 'USDC') {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  rc.circle(0, 0, 90, crayon('#7fd39a', { hachureAngle: 20 })); rc.circle(0, 0, 66, o({ strokeWidth: 2 }));
+  ctx.font = `800 ${Math.min(18, 80 / label.length)}px Bricolage`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText(label, 0, 6);
+  ctx.restore();
+}
+
+// ── graphic posts (1200×675) ──
+window.renderPost = (n, seed = 4) => {
+  SEED = seed; bg();
+  if (n === 1) { // live announcement
+    cage(940, 70, 1.55, .35, 0, 'sing'); notes(1060, 250, .3, 1.5);
+    word(390, 330, 150); hand('is live.', 390, 420, 70, { rot: -.03 });
+    hand('memecoins with a quantum alarm', 390, 500, 40, { color: '#5b4a30', weight: 400 });
+    hand('qanary.fun', 390, 590, 46, { color: '#8a5a12' });
+  }
+  if (n === 2) { // how it works
+    hand('how qanary works', W / 2, 95, 64);
+    const xs = [220, 600, 980];
+    xs.forEach((x, i) => card(x - 165, 160, 330, 400));
+    coinIcon(220, 290, 1.25, 'QBIRD');
+    lockIcon(600, 300, 1.5); keyIcon(600, 300, .01, false);
+    canary(980, 300, 1.25, .35, 'sing'); notes(1040, 240, .3);
+    [['1 · launch', 'a coin in a minute,', 'priced in USDC'], ['2 · locked', 'no mint key, liquidity', 'locked forever'], ['3 · watched', 'the canary guards', 'every coin']].forEach(([t, a, b], i) => {
+      ctx.font = '800 34px Bricolage'; ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(t, xs[i], 440);
+      hand(a, xs[i], 488, 32, { weight: 400 }); hand(b, xs[i], 522, 32, { weight: 400 });
+    });
+    hand('qanary.fun', W / 2, 630, 38, { color: '#8a5a12' });
+  }
+  if (n === 3) { // the canary
+    ctx.save(); ctx.translate(820, 640); ctx.scale(.92, .92); ctx.translate(-640, -520);
+    jar(640, 520, 1, 0, 0); canary(650, 258, 1.05, .35, 'sing'); notes(705, 215, .4, 1.1); ctx.restore();
+    ctx.font = '800 66px Bricolage'; ctx.textAlign = 'left'; ctx.fillStyle = INK;
+    ctx.fillText('meet the canary', 70, 150);
+    hand('a USDC bounty in a wallet', 74, 250, 44, { align: 'left', weight: 400 });
+    hand('nobody holds the key to.', 74, 300, 44, { align: 'left', weight: 400 });
+    hand('only a quantum computer could open it.', 74, 380, 40, { align: 'left', weight: 400, color: '#5b4a30' });
+    hand('if it ever moves, the alarm rings', 74, 460, 44, { align: 'left' });
+    hand('and trading on qanary pauses.', 74, 510, 44, { align: 'left' });
+    rc.curve([[74, 525], [300, 535], [560, 520]], o({ stroke: RED, strokeWidth: 4 }));
+    hand('qanary.fun', 74, 615, 38, { align: 'left', color: '#8a5a12' });
+  }
+  if (n === 4) { // every coin by default
+    hand('every coin on qanary', W / 2, 100, 62);
+    const items = [['paired with USDC', 'not SOL'], ['no mint key', 'nothing to steal'], ['liquidity locked', 'forever, at graduation'], ['the canary watches', 'a live quantum alarm']];
+    items.forEach(([t, s2], i) => {
+      const x = 90 + (i % 2) * 520, y = 160 + Math.floor(i / 2) * 210;
+      card(x, y, 490, 180);
+      const ix = x + 85, iy = y + 92;
+      if (i === 0) coinIcon(ix, iy, 1.1); if (i === 1) keyIcon(ix, iy, 1.1); if (i === 2) lockIcon(ix, iy + 6, 1.1); if (i === 3) canary(ix - 4, iy + 8, .95, .35, 'sing');
+      ctx.font = '800 29px Bricolage'; ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.fillText(t, x + 165, y + 88);
+      hand(s2, x + 165, y + 128, 32, { align: 'left', weight: 400, color: '#5b4a30' });
+    });
+    hand('qanary.fun', W / 2, 630, 38, { color: '#8a5a12' });
+  }
+};
+
+// ── launch video (1080×1080) ──
+window.VSCENES = [['hook', 0, 4.5], ['threat', 4.5, 9], ['reveal', 9, 13.5], ['steps', 13.5, 19.5], ['end', 19.5, 23.5]];
+function vScene(name, t, lt) {
+  bg();
+  if (name === 'hook') {
+    rc.line(230, -5, 230, 92, o({ strokeWidth: 2.5 })); lantern(230, 90, t, 1); cage(W / 2 + 80, 80, 2.0, t, .035, 'sing'); notes(W / 2 + 230, 380, t, 1.6);
+    hand('every coal mine', W / 2, 760, 86, { rot: -.02 }); hand('had a canary.', W / 2, 860, 86, { rot: -.02 });
+    if (lt > 1.4) hand('if it stopped singing, everyone got out.', W / 2, 960, 44, { color: '#5b4a30', weight: 400 });
+  }
+  if (name === 'threat') {
+    const d = vEase(lt / 3);
+    [230, 540, 850].forEach((x, i) => { ctx.save(); ctx.translate(x, 700); ctx.scale(1.5, 1.5); wallet(0, 0, t, vEase((lt - 2) / 1.5), i); ctx.restore(); });
+    quantumComputer(W / 2, -60 + d * 500, 1.15, t, vEase((lt - 2.2) / 1.2));
+    hand('crypto has its own coal mine:', W / 2, 970, 50); hand('quantum computers.', W / 2, 1030, 58, { color: RED });
+  }
+  if (name === 'reveal') {
+    const p = outBack(clamp(lt / .7)); word(W / 2, 520, 230, p);
+    if (lt > .6) rc.curve([[260, 570], [450, 585], [640, 562], [830, 580]], o({ stroke: RED, strokeWidth: 6 }));
+    stamp('NOW LIVE', W / 2 + 180, 330, clamp((lt - 1.2) / .35));
+    hand('memecoins with a quantum alarm', W / 2, 680, 50, { rot: -.02 });
+    if (lt > 1.6) { canary(W / 2, 880, 1.7, t, 'sing'); notes(W / 2 + 110, 900, t, 1.4); }
+  }
+  if (name === 'steps') {
+    hand('how it works', W / 2, 140, 76);
+    const steps = [['launch a coin in a minute', 'priced in USDC'], ['no mint key, liquidity', 'locked forever'], ['the canary watches', 'every coin']];
+    steps.forEach(([a, b], i) => {
+      const p = outBack(clamp((lt - .4 - i * 1.3) / .5)); if (p <= 0) return;
+      const y = 230 + i * 260;
+      ctx.save(); ctx.translate(W / 2, y + 110); ctx.scale(p, p); ctx.translate(-W / 2, -(y + 110));
+      card(120, y, 840, 220);
+      rc.circle(230, y + 110, 110, crayon(YEL)); ctx.font = '800 60px Bricolage'; ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(String(i + 1), 230, y + 132);
+      ctx.font = '800 44px Bricolage'; ctx.textAlign = 'left'; ctx.fillText(a, 330, y + 100);
+      hand(b, 330, y + 160, 44, { align: 'left', weight: 400, color: '#5b4a30' });
+      ctx.restore();
+    });
+  }
+  if (name === 'end') {
+    cage(W / 2, 40, 1.6, t, .03, 'sing'); notes(W / 2 + 120, 230, t, 1.5);
+    word(W / 2, 640, 190, outBack(clamp(lt / .6)));
+    hand('launch your coin today', W / 2, 760, 62, { rot: -.02 });
+    hand('qanary.fun', W / 2, 880, 80, { color: '#8a5a12' });
+  }
+}
+window.renderV = (frame) => {
+  const t = frame / FPS; SEED = Math.floor(frame / 3) + 1;
+  const sc = window.VSCENES.find(([, a, b]) => t >= a && t < b) || window.VSCENES[window.VSCENES.length - 1];
+  const [name, a, b] = sc; vScene(name, t, t - a);
+  const i = window.VSCENES.indexOf(sc);
+  if (i < window.VSCENES.length - 1 && t > b - .35) wipe((t - (b - .35)) / .35, 1);
+  if (i > 0 && t < a + .35) wipe((t - a) / .35, -1);
+  if (name === 'end' && t > b - .4) { ctx.fillStyle = `rgba(246,240,225,${clamp((t - (b - .4)) / .4)})`; ctx.fillRect(0, 0, W, H); }
+};
+window.render = (frame) => {
+  const t = frame / FPS;
+  SEED = Math.floor(frame / 3) + 1;
+  ctx.drawImage(paper, 0, 0);
+  const sc = SCENES.find(([, a, b]) => t >= a && t < b) || SCENES[SCENES.length - 1];
+  const [name, a, b] = sc;
+  drawScene(name, t, t - a, b - a);
+  const idx = SCENES.indexOf(sc);
+  if (idx < SCENES.length - 1 && t > b - WIPE) wipe((t - (b - WIPE)) / WIPE, 1);
+  if (idx > 0 && t < a + WIPE) wipe((t - a) / WIPE, -1);
+  if (name === 'end' && t > b - .5) { ctx.fillStyle = `rgba(246,240,225,${clamp((t - (b - .5)) / .5)})`; ctx.fillRect(0, 0, W, H); }
+};
+window.SCENES = SCENES;
+await document.fonts.load('700 40px Caveat'); await document.fonts.load('400 40px Caveat'); await document.fonts.load('800 40px Bricolage');
+window.ready = true;
+</script></body></html>
