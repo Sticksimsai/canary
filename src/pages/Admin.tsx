@@ -12,7 +12,7 @@ type Info = {
   fees: { platform: number; creator: number }; lp: { platformScale: number; burnScale: number }; raiseUsdc: number;
 };
 type Keeper = {
-  address: string; share: number; everyHours: number; minUsdc: number; sol: number; fedTotal: number; forwardedTotal: number;
+  address: string; share: number; everyMinutes: number; minUsdc: number; sol: number; fedTotal: number; forwardedTotal: number;
   nextRunAt: number | null; lastRun: { at: number; fed?: number; forwarded?: number; skipped?: string; error?: string; splitTx?: string } | null;
 };
 const pct = (ppm?: number) => ppm === undefined ? '—' : `${(ppm / 10000).toFixed(2)}%`;
@@ -90,7 +90,7 @@ export default function Admin() {
             return (
               <div className="sticker" style={{ padding: 14 }}>
                 <p className="small" style={{ margin: 0 }}>
-                  Every {k.everyHours}h the keeper claims platform fees, sends <b>{k.share}%</b> to the canary's bounty and forwards the rest to this wallet. It only ever holds one claim at a time.
+                  Every {k.everyMinutes} minutes the keeper claims platform fees, sends <b>{k.share}%</b> to the canary's bounty and forwards the rest to this wallet. It only ever holds one claim at a time.
                 </p>
                 <p className="small" style={{ margin: '10px 0 0' }}>Keeper wallet: <a className="mono" href={solscan(k.address)} target="_blank" rel="noreferrer">{k.address}</a></p>
                 <p className="small" style={{ margin: '4px 0 0' }}>

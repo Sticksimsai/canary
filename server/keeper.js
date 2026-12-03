@@ -1,5 +1,5 @@
 // The keeper: a small hot wallet that only collects platform fees and passes them on.
-// Every run it claims the LaunchLab platform fee vault, sends CANARY_SHARE of it to the
+// Every 15 minutes it claims the LaunchLab platform fee vault, sends CANARY_SHARE of it to the
 // canary's bounty, and forwards the rest to the admin wallet. It never holds more than one claim.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,15 +51,15 @@ const usdcBal = async (connection, ata) => {
 
 export function startKeeper({ connection, keeper, admin, tripwire, tripwireAta, db, save, isTripped }) {
   const share = Math.min(100, Math.max(0, Number(process.env.CANARY_SHARE ?? 20)));
-  const everyH = Math.max(1, Number(process.env.KEEPER_EVERY_HOURS ?? 24));
+  const everyMin = Math.max(5, Number(process.env.KEEPER_EVERY_MINUTES ?? 15));
   const minUsdc = Math.max(1, Number(process.env.KEEPER_MIN_USDC ?? 5));
   const keeperAta = getAssociatedTokenAddressSync(USDC_MINT, keeper.publicKey);
   db.keeper ??= { runs: [], fedTotal: 0, forwardedTotal: 0 };
 
   const status = () => ({
-    address: keeper.publicKey.toBase58(), share, everyHours: everyH, minUsdc,
+    address: keeper.publicKey.toBase58(), share, everyMinutes: everyMin, minUsdc,
     fedTotal: db.keeper.fedTotal, forwardedTotal: db.keeper.forwardedTotal,
-    lastRun: db.keeper.runs.at(-1) || null, nextRunAt: db.keeper.nextRunAt || null,
+    lastRun: db.keeper.runs.at(-1) || null, lastCheck: db.keeper.lastCheck || null, nextRunAt: db.keeper.nextRunAt || null,
   });
 
   async function run(reason = 'schedule') {
@@ -106,16 +106,17 @@ export function startKeeper({ connection, keeper, admin, tripwire, tripwireAta, 
     let out;
     try { out = await run(reason); } catch (e) { out = { at: Date.now(), reason, error: e.message }; console.error('keeper', e.message); }
     finally { busy = false; }
-    if (out && (out.at || out.error)) { db.keeper.runs = [...db.keeper.runs, out].slice(-50); }
-    db.keeper.nextRunAt = Date.now() + everyH * 3600_000;
+    if (out && (out.splitTx || out.error)) { db.keeper.runs = [...db.keeper.runs, out].slice(-50); }
+    db.keeper.lastCheck = { at: Date.now(), result: out?.skipped || out?.error || 'fed' };
+    db.keeper.nextRunAt = Date.now() + everyMin * 60_000;
     save();
     return out;
   }
 
   // First run a few minutes after boot, then on the schedule.
   setTimeout(() => tick('boot'), 3 * 60_000);
-  setInterval(() => tick('schedule'), everyH * 3600_000);
-  console.log(`keeper ${keeper.publicKey.toBase58()} · ${share}% to the canary every ${everyH}h`);
+  setInterval(() => tick('schedule'), everyMin * 60_000);
+  console.log(`keeper ${keeper.publicKey.toBase58()} · ${share}% to the canary every ${everyMin} min`);
   return { status, tick };
 }
 

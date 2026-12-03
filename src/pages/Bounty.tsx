@@ -19,7 +19,7 @@ for (let i = 0; ; i++) {
 }`;
 
 export default function Bounty() {
-  const [keeper, setKeeper] = useState<{ share: number; fedTotal: number; everyHours: number } | null>(null);
+  const [keeper, setKeeper] = useState<{ share: number; fedTotal: number; everyMinutes: number } | null>(null);
   useEffect(() => { api<any>('/api/keeper').then(setKeeper).catch(() => {}); }, []);
   const { state, refresh } = useCanary();
   const { publicKey, signTransaction } = useWallet();
@@ -50,7 +50,7 @@ export default function Bounty() {
           <div className="bounty"><CountUp value={state.bountyUsdc} /> <small>USDC</small></div>
           <div className={state.tripped ? 'state bad' : 'state'}><i className="pip" />{state.tripped ? 'Alarm: the bounty moved' : 'Singing · the bounty hasn’t moved'}</div>
           <p className="small muted" style={{ marginTop: 10 }}>Checked {state.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'}</p>
-          {keeper && <p className="small" style={{ marginTop: 4 }}>Grows on its own: {keeper.share}% of platform fees, fed every {keeper.everyHours}h{keeper.fedTotal > 0 && <> · {usd(keeper.fedTotal, 2)} fed so far</>}</p>}
+          {keeper && <p className="small" style={{ marginTop: 4 }}>Grows on its own: {keeper.share}% of platform fees, fed every {keeper.everyMinutes} minutes{keeper.fedTotal > 0 && <> · {usd(keeper.fedTotal, 2)} fed so far</>}</p>}
           {state.tripped && state.trippedBy && <p>It moved in <a href={solscan(state.trippedBy, 'tx')} target="_blank" rel="noreferrer">this transaction</a>. <Link to="/lifeboat">Go to the lifeboat →</Link></p>}
         </div>
       </div>
