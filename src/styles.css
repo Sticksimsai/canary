@@ -136,7 +136,14 @@ input::placeholder, textarea::placeholder { color: #b3aa94; }
 .mark { overflow: visible; }
 
 /* explainer video */
-.film-video { padding: 10px; overflow: hidden; }
+.film-video { padding: 10px; overflow: hidden; position: relative; }
+.sound-btn { position: absolute; right: 26px; top: 26px; border: 2.5px solid var(--ink); background: var(--yellow); border-radius: 999px; padding: 12px 22px; font: 800 17px var(--head); cursor: pointer; box-shadow: 3px 3px 0 var(--ink); animation: nudge 2s ease-in-out infinite; }
+.sound-btn:hover { background: var(--yellow-2); }
+@keyframes nudge { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
+.cage-btn { display: block; width: 100%; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+.cage-btn .hear { display: inline-block; margin-top: -4px; font: 700 22px var(--hand); color: var(--ink-2); transform: rotate(-2deg); }
+.cage-btn:hover .hear { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
+.cage-btn.on .notes text { animation-duration: 1.6s; }
 .film-video video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; border: 2.5px solid var(--ink); background: var(--paper); }
 
 /* explainer film */

@@ -51,20 +51,37 @@ def melody(t0, t1, notes, gain=0.22):
         if i % 4 == 0: add(pl(notes[i % len(notes)] - 24, 2.0), t, gain * 0.8)
         t += beat; i += 1
 
-melody(0.2, 7.6, mel_a)
-melody(19.4, 25.4, mel_b)
-melody(32.2, 37.0, mel_a, 0.24)
+melody(0.2, 7.6, mel_a, 0.13)
+melody(19.4, 25.4, mel_b, 0.13)
+melody(32.2, 37.0, mel_a, 0.15)
 add(pl(60, 3.0), 37.0, 0.3); add(pl(67, 3.0), 37.0, 0.2); add(pl(72, 3.0), 37.0, 0.2)
 
-# canary song: groups of chirps
-def song(t0, t1, gain=0.12):
+# canary song: real canary-style phrases (rapid trills, rolling warbles, rising whistles)
+def syllable(f0, f1, dur, vib=0.0):
+    t = np.arange(int(SR * dur)) / SR
+    f = np.linspace(f0, f1, len(t)) * (1 + vib * np.sin(2 * np.pi * 60 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    env = np.sin(np.pi * t / dur) ** 1.5
+    return (np.sin(ph) + 0.25 * np.sin(2 * ph)) * env
+
+KINDS = [
+    # (start Hz, end Hz, syllable length, syllables per second, count, vibrato)
+    (3900, 3100, 0.030, 24, (8, 14), 0.0),   # fast descending trill
+    (2700, 3600, 0.080, 9, (4, 6), 0.02),    # rising whistles
+    (4600, 2600, 0.022, 30, (10, 18), 0.0),  # chop / rattle
+    (3200, 3300, 0.060, 14, (6, 10), 0.08),  # rolling warble
+    (2400, 4200, 0.045, 16, (5, 8), 0.0),    # zips
+]
+def song(t0, t1, gain=0.34):
     t = t0
-    while t < t1:
-        for k in range(3):
-            f = 2600 + rng.uniform(0, 900)
-            add(chirp(f, f * rng.uniform(1.15, 1.4)), t + k * 0.09, gain, pan=0.4)
-        t += rng.uniform(0.8, 1.3)
-song(0.6, 7.6); song(20.0, 25.3); song(32.3, 37.5)
+    while t < t1 - 0.4:
+        f0, f1, d, rate, (lo, hi), vib = KINDS[rng.integers(len(KINDS))]
+        n = int(rng.integers(lo, hi + 1)); shift = rng.uniform(.92, 1.1)
+        for k in range(n):
+            if t + k / rate > t1: break
+            add(syllable(f0 * shift, f1 * shift, d, vib), t + k / rate, gain * (0.75 + 0.25 * np.sin(k / n * np.pi)), pan=0.35)
+        t += n / rate + rng.uniform(0.12, 0.45)
+song(0.5, 7.7); song(19.9, 25.3); song(32.3, 37.6)
 
 # the canary goes quiet: a single sad falling chirp
 add(chirp(2400, 1300, 0.35), 7.8, 0.1, pan=0.4)

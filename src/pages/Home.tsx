@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { startSinging, stopSinging, squawk } from '../sound';
 import { Link } from 'react-router-dom';
 import { api, Coin, usd, ago } from '../api';
 import { useCanary } from '../main';
@@ -12,14 +13,53 @@ export function Progress({ value, big = false }: { value: number; big?: boolean 
 export function AlarmCard({ compact = false }: { compact?: boolean }) {
   const { state } = useCanary();
   const tripped = !!state?.tripped;
+  const [on, setOn] = useState(false);
+  useEffect(() => () => stopSinging(), []);
+  useEffect(() => {
+    const off = () => { stopSinging(); setOn(false); };
+    window.addEventListener('canary-quiet', off);
+    return () => window.removeEventListener('canary-quiet', off);
+  }, []);
+  function toggle() {
+    if (tripped) { squawk(); return; }
+    if (on) { stopSinging(); setOn(false); } else { startSinging(); setOn(true); }
+  }
   return (
-    <Link to="/canary" className="alarm-card sticker tilt" style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
+    <div className="alarm-card sticker">
       <span className="tag">LIVE QUANTUM ALARM</span>
-      <CagedCanary alarm={tripped} size={compact ? 150 : 190} />
+      <button className={on ? 'cage-btn on' : 'cage-btn'} onClick={toggle} aria-label={on ? 'Stop the canary singing' : 'Hear the canary sing'}>
+        <CagedCanary alarm={tripped} size={compact ? 150 : 190} />
+        <span className="hear">{tripped ? '🔊 hear the alarm' : on ? '🔇 shh, stop singing' : '🔊 tap to hear it sing'}</span>
+      </button>
       <div className="bounty"><CountUp value={state?.bountyUsdc ?? 0} /> <small>USDC bounty</small></div>
       <div className={tripped ? 'state bad' : 'state'}>{tripped ? '🚨 Alarm: quantum attack detected' : '♪ Singing: all clear'}</div>
-      {!compact && <div className="cap">Held in a wallet nobody has the key to. If it ever moves, we all know.</div>}
-    </Link>
+      {!compact && <div className="cap">Held in a wallet nobody has the key to. If it ever moves, we all know. <Link to="/canary">How it works →</Link></div>}
+    </div>
+  );
+}
+
+export function ExplainerVideo() {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+  useEffect(() => {
+    const v = ref.current; if (!v) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) v.play().catch(() => {}); else v.pause();
+    }, { threshold: 0.4 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+  function soundOn() {
+    const v = ref.current; if (!v) return;
+    window.dispatchEvent(new Event('canary-quiet'));
+    v.muted = false; v.currentTime = 0; v.play().catch(() => {}); setMuted(false);
+  }
+  return (
+    <div className="film-video sticker">
+      <video ref={ref} src="/video/canary-explainer.mp4" poster="/video/canary-explainer.jpg" muted loop playsInline preload="auto" controls={!muted}
+        onVolumeChange={(e) => setMuted((e.target as HTMLVideoElement).muted)} />
+      {muted && <button className="sound-btn" onClick={soundOn}>🔊 Play with sound</button>}
+    </div>
   );
 }
 
@@ -57,11 +97,9 @@ export default function Home() {
       </section>
 
       <div id="how" className="section-head">
-        <div><h2>How it works</h2><p>38 seconds, sound on.</p></div>
+        <div><h2>How it works</h2><p>38 seconds. Turn the sound on to hear the canary.</p></div>
       </div>
-      <div className="film-video sticker">
-        <video src="/media/canary-explainer.mp4" poster="/media/canary-explainer.jpg" controls playsInline preload="metadata" />
-      </div>
+      <ExplainerVideo />
 
       <div className="section-head"><div><h2>Every coin, by default</h2><p>No settings to get wrong.</p></div></div>
       <div className="promise">
