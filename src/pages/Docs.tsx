@@ -72,9 +72,9 @@ export default function Docs() {
 
         <section id="verify">
           <h2>Verify it yourself</h2>
-          <p>The Qubit's address comes from hashing <span className="mono">"{state?.tripwireSeed ?? 'CANARY/TRIPWIRE/v1/'}"</span> plus a counter with SHA-512 until the result decodes as a point on the curve. This script reproduces it:</p>
-          <pre className="code">{VERIFY(state?.tripwireSeed ?? 'CANARY/TRIPWIRE/v1/')}</pre>
-          <p>It prints counter {state?.tripwireCounter ?? 0} and the address <span className="mono">{state?.tripwire ?? '…'}</span>. Because the point came from a hash, nobody knows a scalar that produces it. The seed string keeps its original wording, because changing it would change the address.</p>
+          <p>The Qubit's address comes from hashing <span className="mono">"{state?.tripwireSeed ?? 'QPAD/QUBIT/v1/'}"</span> plus a counter with SHA-512 until the result decodes as a point on the curve. This script reproduces it:</p>
+          <pre className="code">{VERIFY(state?.tripwireSeed ?? 'QPAD/QUBIT/v1/')}</pre>
+          <p>It prints counter {state?.tripwireCounter ?? 0} and the address <span className="mono">{state?.tripwire ?? '…'}</span>. Because the point came from a hash, nobody knows a scalar that produces it.</p>
         </section>
 
         <section id="keeper">

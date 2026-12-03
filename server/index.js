@@ -45,6 +45,14 @@ const save = () => { fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db)); fs.
 const connection = new Connection(RPC_URL, 'confirmed');
 const TRIPWIRE = deriveTripwire();
 const TRIPWIRE_ATA = getAssociatedTokenAddressSync(USDC_MINT, TRIPWIRE.address, true);
+// A new seed means a new Qubit wallet: start its watch state and its fed-from-fees total from zero.
+if (db.tripwireSeed !== TRIPWIRE_SEED) {
+  if (db.tripwireSeed || db.keeper) db.retiredQubits = [...(db.retiredQubits || []), { seed: db.tripwireSeed || 'CANARY/TRIPWIRE/v1/', fedTotal: db.keeper?.fedTotal || 0, at: Date.now() }];
+  db.tripwire = { tripped: false, seen: {} };
+  if (db.keeper) db.keeper.fedTotal = 0;
+  db.tripwireSeed = TRIPWIRE_SEED;
+  fs.mkdirSync(DATA_DIR, { recursive: true }); save();
+}
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
