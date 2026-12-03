@@ -467,6 +467,59 @@ window.renderPost = (n, seed = 4) => {
     ctx.font = '800 64px Bricolage'; ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText('it’s still there.', W / 2, 615);
     hand('qanary.fun', W - 70, 650, 34, { align: 'right', color: '#8a5a12' });
   }
+  if (n === 10) { // no key exists
+    hand('a wallet with no key', W / 2, 95, 62);
+    const arrow = (x1, x2, y) => { rc.line(x1, y, x2, y, o({ strokeWidth: 4 })); rc.line(x2, y, x2 - 18, y - 13, o({ strokeWidth: 4 })); rc.line(x2, y, x2 - 18, y + 13, o({ strokeWidth: 4 })); };
+    [[200, 'a public phrase', '“CANARY/TRIPWIRE/v1”'], [600, 'hashed into', 'a wallet address'], [1000, 'no private key', 'was ever made']].forEach(([x, t, b], i) => {
+      card(x - 165, 160, 330, 380);
+      ctx.font = '800 32px Bricolage'; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText(t, x, 450);
+      hand(b, x, 498, i === 0 ? 28 : 32, { weight: 400, color: '#5b4a30' });
+    });
+    ctx.font = '700 30px JetBrains Mono, monospace'; ctx.fillStyle = INK; ctx.textAlign = 'center';
+    ctx.fillText('SHA-512', 200, 280); hand('anyone can rerun it', 200, 330, 30, { weight: 400, color: ORG });
+    ctx.font = '700 26px JetBrains Mono, monospace'; ctx.fillText('DChDfN…', 600, 285); ctx.fillText('…tgoUZ', 600, 325);
+    keyIcon(1000, 300, 1.4, true);
+    arrow(372, 428, 300); arrow(772, 828, 300);
+    hand('not us, not anyone. only a quantum computer could ever sign for it.', W / 2, 615, 34, { color: '#8a5a12' });
+  }
+  if (n === 11) { // why USDC
+    hand('why every coin is paired with USDC', W / 2, 95, 56);
+    card(90, 160, 480, 400, '#fff1ee'); card(630, 160, 480, 400);
+    coinIcon(330, 290, 1.5, 'SOL'); coinIcon(870, 290, 1.5, 'USDC');
+    ctx.font = '800 34px Bricolage'; ctx.textAlign = 'center'; ctx.fillStyle = INK;
+    ctx.fillText('priced in SOL', 330, 430); ctx.fillText('priced in USDC', 870, 430);
+    hand('if SOL dumps, your coin dumps with it', 330, 485, 30, { weight: 400, color: RED });
+    hand('your coin moves on its own merits', 870, 485, 30, { weight: 400 });
+    hand('stable pair, steadier curve, real dollar prices', W / 2, 625, 38, { color: '#8a5a12' });
+  }
+  if (n === 12) { // creators
+    ctx.font = '800 72px Bricolage'; ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.fillText('launch free.', 70, 170);
+    ctx.fillText('earn on every trade.', 70, 260);
+    rc.curve([[74, 280], [400, 292], [720, 274]], o({ stroke: RED, strokeWidth: 5 }));
+    hand('creators earn 0.5% of every trade on their coin', 74, 365, 42, { align: 'left', weight: 400 });
+    hand('paid in USDC, claim it any time on the coin page', 74, 420, 42, { align: 'left', weight: 400, color: '#5b4a30' });
+    hand('no launch fee. no mint key. liquidity locked.', 74, 500, 40, { align: 'left' });
+    coinIcon(980, 220, 1.6, 'USDC'); coinIcon(1070, 330, 1.3, 'USDC'); coinIcon(930, 380, 1.1, 'USDC');
+    canary(1010, 520, 1.3, .35, 'sing'); notes(1080, 470, .35, 1.1);
+    hand('qanary.fun', 74, 620, 40, { align: 'left', color: '#8a5a12' });
+  }
+  if (n === 13) { // lifeboat
+    // a little hand-drawn boat on waves
+    const bx = 880, by = 380;
+    rc.path(`M ${bx - 210} ${by} L ${bx + 210} ${by} L ${bx + 150} ${by + 110} L ${bx - 150} ${by + 110} Z`, crayon(ORG, { hachureGap: 4 }));
+    rc.line(bx, by, bx, by - 210, o({ strokeWidth: 4 }));
+    rc.polygon([[bx + 6, by - 200], [bx + 150, by - 40], [bx + 6, by - 40]], o({ fill: '#fffaf0', fillStyle: 'solid', strokeWidth: 3 }));
+    ctx.font = '700 22px JetBrains Mono, monospace'; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText('sha256', bx + 55, by - 70);
+    canary(bx - 90, by - 30, 1.1, .35, 'sing');
+    for (let i = 0; i < 3; i++) rc.curve([[bx - 330, by + 130 + i * 30], [bx - 160, by + 115 + i * 30], [bx, by + 135 + i * 30], [bx + 160, by + 115 + i * 30], [bx + 330, by + 130 + i * 30]], o({ stroke: '#6aa9c9', strokeWidth: 3 }));
+    ctx.font = '800 72px Bricolage'; ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.fillText('the lifeboat', 70, 160);
+    hand('register a hash of a 12-word phrase', 74, 250, 40, { align: 'left', weight: 400 });
+    hand('on-chain, from your wallet, today.', 74, 300, 40, { align: 'left', weight: 400 });
+    hand('if keys ever break, it’s proof', 74, 390, 40, { align: 'left' });
+    hand('the wallet was yours first.', 74, 440, 40, { align: 'left' });
+    hand('your phrase never leaves your device', 74, 520, 34, { align: 'left', weight: 400, color: '#5b4a30' });
+    hand('qanary.fun/lifeboat', 74, 620, 40, { align: 'left', color: '#8a5a12' });
+  }
 };
 
 // ── launch video (1080×1080) ──
