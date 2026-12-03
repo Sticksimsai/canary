@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: canary
+    runtime: node
+    region: frankfurt
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: canary-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: RPC_URL
+        value: https://api.mainnet-beta.solana.com
+      - key: ADMIN_WALLET
+        sync: false
