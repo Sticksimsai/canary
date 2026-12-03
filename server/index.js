@@ -22,7 +22,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 10000;
 const RPC_URL = process.env.RPC_URL || 'https://api.mainnet-beta.solana.com';
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
-const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
+const PUBLIC_URL = (process.env.PUBLIC_URL || (process.env.RENDER ? 'https://qpad.now' : '')).replace(/\/$/, '');
+const PUBLIC_HOST = PUBLIC_URL ? new URL(PUBLIC_URL).host : '';
+// Stored image links may carry an older domain: always hand them out on the current one.
+const onSite = (u) => (PUBLIC_URL && typeof u === 'string' ? u.replace(/^https?:\/\/[^/]+(?=\/media\/)/, PUBLIC_URL) : u);
 const ADMIN_WALLET = process.env.ADMIN_WALLET ? new PublicKey(process.env.ADMIN_WALLET) : null;
 const MEMO_PROGRAM = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
 const LIFEBOAT_PREFIX = 'canary-lifeboat:v1:';
@@ -42,6 +45,16 @@ if (db.resetId !== RESET_ID) {
   fs.writeFileSync(DB_FILE, JSON.stringify(db));
 }
 const save = () => { fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db)); fs.renameSync(DB_FILE + '.tmp', DB_FILE); };
+
+// Coins launched while the site was on an older domain: move their stored image links to the current one.
+{
+  let moved = 0;
+  for (const set of [db.coins, db.pending, db.archived]) for (const c of Object.values(set || {})) {
+    const fixed = onSite(c.image);
+    if (fixed !== c.image) { c.image = fixed; moved++; }
+  }
+  if (moved) save();
+}
 
 // A new admin wallet means a new LaunchLab platform: coins from the old platform leave the listings
 // (their metadata keeps being served) and the keeper's cycle history starts again.
@@ -70,6 +83,14 @@ if (db.tripwireSeed !== TRIPWIRE_SEED) {
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
+// Old domains (qanary.fun) forward people to the current one. API, metadata and media stay served
+// everywhere, because coins already launched have their on-chain metadata link on the old domain.
+app.use((req, res, next) => {
+  const host = (req.get('host') || '').toLowerCase();
+  if (!PUBLIC_HOST || req.method !== 'GET' || host === PUBLIC_HOST || host === 'www.' + PUBLIC_HOST) return next();
+  if (/^\/(api|meta|media)(\/|$)/.test(req.path) || !/\./.test(host) || host.endsWith('.onrender.com') || host.startsWith('localhost') || /^[\d.:]+$/.test(host)) return next();
+  res.redirect(301, PUBLIC_URL + req.originalUrl);
+});
 const upload = multer({ limits: { fileSize: 4 * 1024 * 1024 } });
 
 // Accept x.com / twitter.com links with or without https://, profile or post.
@@ -199,7 +220,7 @@ app.get('/meta/:mint.json', (req, res) => {
   const c = db.coins[req.params.mint] || db.pending[req.params.mint] || db.archived[req.params.mint];
   if (!c) return res.status(404).json({ error: 'not found' });
   res.json({
-    name: c.name, symbol: c.symbol, description: c.description, image: c.image,
+    name: c.name, symbol: c.symbol, description: c.description, image: onSite(c.image),
     twitter: c.twitter || undefined, website: `${baseUrl(req)}/coin/${c.mint}`, createdOn: `${baseUrl(req)}`,
     external_url: `${baseUrl(req)}/coin/${c.mint}`,
   });
