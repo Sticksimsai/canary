@@ -23,6 +23,8 @@ const PORT = process.env.PORT || 10000;
 const RPC_URL = process.env.RPC_URL || 'https://api.mainnet-beta.solana.com';
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const PUBLIC_URL = (process.env.PUBLIC_URL || (process.env.RENDER ? 'https://qpad.now' : '')).replace(/\/$/, '');
+// Set LAUNCHES_PAUSED=1 to stop new launches from this site. Trading and everything else keep working.
+const LAUNCHES_PAUSED = /^(1|true|yes)$/i.test(process.env.LAUNCHES_PAUSED || '');
 const PUBLIC_HOST = PUBLIC_URL ? new URL(PUBLIC_URL).host : '';
 // Stored image links may carry an older domain: always hand them out on the current one.
 const onSite = (u) => (PUBLIC_URL && typeof u === 'string' ? u.replace(/^https?:\/\/[^/]+(?=\/media\/)/, PUBLIC_URL) : u);
@@ -186,6 +188,7 @@ app.get('/api/state', wrap(async (_req, res) => {
     bountyUsdc: bounty.usdc, bountyUpdatedAt: bounty.updatedAt,
     tripped: db.tripwire.tripped, trippedAt: db.tripwire.trippedAt || null, trippedBy: db.tripwire.trippedBy || null,
     configKey: p ? p.id : null, platformId: p ? p.id : null, adminWallet: ADMIN_WALLET?.toBase58() || null,
+    launchesPaused: LAUNCHES_PAUSED,
     usdcMint: USDC_MINT.toBase58(), coins: Object.values(db.coins).filter((c) => c.live && !c.hidden).length, tickets: db.tickets.length,
   });
 }));
@@ -259,6 +262,7 @@ app.get('/meta/:mint.json', (req, res) => {
 });
 
 app.post('/api/launch/build', wrap(async (req, res) => {
+  if (LAUNCHES_PAUSED) throw httpErr(503, 'Launches are paused for now. Trading is still open.');
   if (db.tripwire.tripped) throw httpErr(423, 'The Qubit has collapsed. Launches are closed.');
   const p = await platform();
   if (!p) throw httpErr(503, 'Launches open once the platform is set up.');
@@ -371,6 +375,7 @@ app.get('/api/usdc-swap/quote', wrap(async (req, res) => {
   res.json({ sol: solIn / 1e9, solMax: solMax / 1e9, reserve: LAUNCH_SOL_RESERVE / 1e9 });
 }));
 app.post('/api/usdc-swap/build', wrap(async (req, res) => {
+  if (LAUNCHES_PAUSED) throw httpErr(503, 'Launches are paused for now. Trading is still open.');
   if (db.tripwire.tripped) throw httpErr(423, 'The Qubit has collapsed. Launches are closed.');
   const owner = pk(req.body?.owner, 'wallet');
   const raw = Math.ceil(Number(req.body?.usdc || 0) * 10 ** QUOTE_DECIMALS);

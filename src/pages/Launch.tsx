@@ -81,7 +81,8 @@ export default function Launch() {
   }
 
   if (state?.tripped) return <div className="narrow"><div className="tripped-box">The Qubit has collapsed, so launches are closed.</div></div>;
-  const closed = state && !state.configKey;
+  const paused = !!(state as any)?.launchesPaused;
+  const closed = (state && !state.configKey) || paused;
   const ready = !!image && !!f.name && !!f.symbol;
   const typed = !!(f.name || f.symbol || preview);
   const show = { name: f.name || 'your coin', symbol: f.symbol || 'TICKER', description: '', image: preview };
@@ -92,6 +93,7 @@ export default function Launch() {
 
   return (
     <div className="launch-wrap">
+      {paused && <div className="pause-bar"><b>Launches are paused for now.</b> Coins already launched keep trading as normal.</div>}
       <div className="pump-form">
         <Link to="/" className="back">← Back to Explore</Link>
         <h1 className="pump-title">Launch a <em>new</em> coin</h1>
@@ -159,7 +161,7 @@ export default function Launch() {
             <li><span>You earn</span><b>0.5% of every trade</b></li>
           </ul>
           <button className="btn primary full pf-go" disabled={!!busy || !!closed || (!!publicKey && (!ready || !xOk))} onClick={launch}>
-            {busy || (!publicKey ? 'Connect wallet' : !ready ? `Add ${missing.join(', ')}` : short$ ? 'Swap SOL to USDC, then launch' : 'Launch coin')}
+            {busy || (paused ? 'Launches are paused' : !publicKey ? 'Connect wallet' : !ready ? `Add ${missing.join(', ')}` : short$ ? 'Swap SOL to USDC, then launch' : 'Launch coin')}
           </button>
           {err && <p className="msg">{err}</p>}
         </section>

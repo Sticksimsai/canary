@@ -995,3 +995,5 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .ca-go { display: flex; align-items: center; gap: 6px; padding: 0 16px; border-left: 1px solid var(--gold-2); color: var(--muted); font: 500 13.5px var(--sans); text-decoration: none; white-space: nowrap; transition: color .2s, background .2s; }
 .ca-go:hover { color: var(--yellow); background: rgba(255,255,255,.04); }
 @media (max-width: 860px) { .ca-addr .long { display: none; } .ca-addr .short { display: inline; } .ca-bar { margin-top: 22px; } .ca-tag { padding: 0 11px; font-size: 10.5px; } .ca-addr { padding: 12px 11px; gap: 10px; } .ca-go { padding: 0 11px; } }
+.pause-bar { grid-column: 1 / -1; padding: 13px 16px; border: 1px solid var(--gold-2); border-radius: 4px; background: #17150e; color: var(--muted); font-size: 14.5px; margin-bottom: 4px; }
+.pause-bar b { color: var(--yellow); font-weight: 500; }

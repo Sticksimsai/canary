@@ -73,7 +73,9 @@ export function startKeeper({ connection, keeper, admin, tripwire, tripwireAta, 
     if (sol < 3_000_000) return { skipped: 'keeper needs SOL for fees (send it ~0.02 SOL)' };
 
     const entry = { at: Date.now(), reason };
-    if ((p.unclaimedUsdc || 0) >= minUsdc) {
+    // A manual run, and the first run after a restart, sweep even small amounts; scheduled runs wait for the minimum.
+    const floor = reason === 'manual' || reason === 'boot' ? 0.1 : minUsdc;
+    if ((p.unclaimedUsdc || 0) >= floor) {
       entry.claimTx = await sendSigned(connection, await LL.buildClaimPlatform(connection, { admin: keeper.publicKey, platformId: p.id }), keeper);
     }
     // Pass on everything the keeper holds (this claim plus anything left from a failed run).
@@ -113,9 +115,9 @@ export function startKeeper({ connection, keeper, admin, tripwire, tripwireAta, 
     return out;
   }
 
-  // First run a few minutes after boot, then on the schedule.
-  db.keeper.nextRunAt = Date.now() + 3 * 60_000;
-  setTimeout(() => tick('boot'), 3 * 60_000);
+  // First run shortly after boot, then on the schedule.
+  db.keeper.nextRunAt = Date.now() + 45_000;
+  setTimeout(() => tick('boot'), 45_000);
   setInterval(() => tick('schedule'), everyMin * 60_000);
   console.log(`keeper ${keeper.publicKey.toBase58()} · ${share}% to the canary every ${everyMin} min`);
   return { status, tick };
