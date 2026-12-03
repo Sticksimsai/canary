@@ -59,12 +59,14 @@ export function FeeFlow({ share, every }: { share: number; every: number }) {
         <g className="node gold"><circle cx="655" cy="60" r="44" /><text x="655" y="56">the Qubit</text><text x="655" y="74" className="sub">{share}%</text></g>
         <g className="node"><circle cx="655" cy="190" r="44" /><text x="655" y="186">treasury</text><text x="655" y="204" className="sub">{100 - share}%</text></g>
         {[0, 1, 2, 3, 4].map((i) => (
-          <circle key={`a${i}`} r="4.5" className="coin">
+          <circle key={`a${i}`} r="4.5" className="coin" visibility="hidden">
+            <set attributeName="visibility" to="visible" begin={`${i * 0.48}s`} />
             <animateMotion dur="2.4s" begin={`${i * 0.48}s`} repeatCount="indefinite"><mpath href="#ff-in" /></animateMotion>
           </circle>
         ))}
         {[0, 1, 2, 3, 4].map((i) => (
-          <circle key={`b${i}`} r="4.5" className={i < toQubit ? 'coin gold' : 'coin'}>
+          <circle key={`b${i}`} r="4.5" className={i < toQubit ? 'coin gold' : 'coin'} visibility="hidden">
+            <set attributeName="visibility" to="visible" begin={`${1.2 + i * 0.48}s`} />
             <animateMotion dur="2.4s" begin={`${1.2 + i * 0.48}s`} repeatCount="indefinite"><mpath href={i < toQubit ? '#ff-q' : '#ff-t'} /></animateMotion>
           </circle>
         ))}
