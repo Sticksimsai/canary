@@ -420,6 +420,40 @@ window.renderPost = (n, seed = 4) => {
     hand('on-chain, anyone can verify', 624, 610, 34, { align: 'left', weight: 400, color: '#5b4a30' });
     hand('qanary.fun', 1110, 640, 38, { align: 'right', color: '#8a5a12' });
   }
+  if (n === 6) { // the alarm
+    hand('watched around the clock', W / 2, 95, 62);
+    card(90, 150, 480, 420); card(630, 150, 480, 420, '#fff1ee');
+    canary(330, 300, 1.6, .35, 'sing'); notes(410, 230, .35, 1.2);
+    canary(870, 300, 1.6, .4, 'squawk');
+    ctx.font = '800 36px Bricolage'; ctx.textAlign = 'center'; ctx.fillStyle = INK;
+    ctx.fillText('bounty untouched', 330, 440); ctx.fillText('bounty moves', 870, 440);
+    hand('keys safe, trading open', 330, 495, 36, { weight: 400 });
+    hand('alarm rings, trading pauses', 870, 495, 36, { weight: 400, color: RED });
+    hand('qanary.fun', W / 2, 635, 38, { color: '#8a5a12' });
+  }
+  if (n === 7) { // the bounty grows
+    hand('the bounty grows on its own', W / 2, 95, 62);
+    const arrow = (x1, x2, y) => { rc.line(x1, y, x2, y, o({ strokeWidth: 4 })); rc.line(x2, y, x2 - 18, y - 13, o({ strokeWidth: 4 })); rc.line(x2, y, x2 - 18, y + 13, o({ strokeWidth: 4 })); };
+    const cols = [[200, 'every trade', 'pays a platform fee'], [600, '20% of fees', 'every 15 minutes'], [1000, 'the bounty', 'grows, automatically']];
+    cols.forEach(([x]) => card(x - 160, 160, 320, 380));
+    coinIcon(200, 290, 1.4, 'QBIRD');
+    coinIcon(600, 280, 1.3, 'USDC');
+    ctx.font = '800 44px Bricolage'; ctx.fillStyle = ORG; ctx.textAlign = 'center'; ctx.fillText('20%', 600, 385);
+    ctx.save(); ctx.translate(1000, 395); ctx.scale(.5, .5); ctx.translate(-640, -520); jar(640, 520, 1, 0, 0); canary(650, 258, 1.05, .35, 'sing'); ctx.restore();
+    arrow(372, 428, 300); arrow(772, 828, 300);
+    cols.forEach(([x, t, b]) => { ctx.font = '800 32px Bricolage'; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText(t, x, 450); hand(b, x, 498, 32, { weight: 400, color: '#5b4a30' }); });
+    hand('more trading, bigger bounty, louder alarm', W / 2, 615, 40, { color: '#8a5a12' });
+  }
+  if (n === 8) { // closing
+    cage(930, 80, 1.5, .35, 0, 'sing'); notes(1050, 260, .3, 1.4);
+    ctx.font = '800 76px Bricolage'; ctx.textAlign = 'left'; ctx.fillStyle = INK;
+    ctx.fillText('check the canary,', 70, 250);
+    ctx.fillText('not the headlines.', 70, 340);
+    rc.curve([[74, 362], [330, 374], [610, 356]], o({ stroke: RED, strokeWidth: 5 }));
+    hand('quantum fear can move markets', 74, 450, 44, { align: 'left', weight: 400 });
+    hand('before quantum ever arrives.', 74, 500, 44, { align: 'left', weight: 400 });
+    hand('qanary.fun', 74, 615, 46, { align: 'left', color: '#8a5a12' });
+  }
 };
 
 // ── launch video (1080×1080) ──
