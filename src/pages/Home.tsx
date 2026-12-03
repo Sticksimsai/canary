@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, Coin, usd, ago } from '../api';
 import { useCanary } from '../main';
-import { CagedCanary, ExplainerFilm, CountUp, Reveal } from '../fx';
+import { CagedCanary, CountUp, Reveal } from '../fx';
 
 export function Progress({ value, big = false }: { value: number; big?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -57,9 +57,11 @@ export default function Home() {
       </section>
 
       <div id="how" className="section-head">
-        <div><h2>How it works</h2><p>Five short scenes. Tap any step to jump.</p></div>
+        <div><h2>How it works</h2><p>38 seconds, sound on.</p></div>
       </div>
-      <ExplainerFilm />
+      <div className="film-video sticker">
+        <video src="/media/canary-explainer.mp4" poster="/media/canary-explainer.jpg" controls playsInline preload="metadata" />
+      </div>
 
       <div className="section-head"><div><h2>Every coin, by default</h2><p>No settings to get wrong.</p></div></div>
       <div className="promise">

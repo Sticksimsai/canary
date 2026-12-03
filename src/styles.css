@@ -135,6 +135,10 @@ input::placeholder, textarea::placeholder { color: #b3aa94; }
 @keyframes ring { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .mark { overflow: visible; }
 
+/* explainer video */
+.film-video { padding: 10px; overflow: hidden; }
+.film-video video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; border: 2.5px solid var(--ink); background: var(--paper); }
+
 /* explainer film */
 .film { padding: 16px; overflow: hidden; }
 .film-body { display: grid; grid-template-columns: 1.65fr 1fr; gap: 22px; align-items: stretch; }
