@@ -520,6 +520,13 @@ window.renderPost = (n, seed = 4) => {
     hand('your phrase never leaves your device', 74, 520, 34, { align: 'left', weight: 400, color: '#5b4a30' });
     hand('qanary.fun/lifeboat', 74, 620, 40, { align: 'left', color: '#8a5a12' });
   }
+  if (n === 14) { // one bird
+    ctx.font = '800 86px Bricolage'; ctx.textAlign = 'left'; ctx.fillStyle = INK;
+    ctx.fillText('one bird.', 70, 210); ctx.fillText('one bounty.', 70, 320); ctx.fillText('one alarm.', 70, 430);
+    rc.curve([[74, 452], [260, 464], [460, 446]], o({ stroke: RED, strokeWidth: 5 }));
+    hand('watching every coin on qanary', 74, 535, 42, { align: 'left', weight: 400, color: '#5b4a30' });
+    hand('qanary.fun', 74, 620, 42, { align: 'left', color: '#8a5a12' });
+  }
 };
 
 // ── launch video (1080×1080) ──
