@@ -68,7 +68,6 @@ function Shell() {
         <nav>
           <NavLink to="/" end>Explore</NavLink>
           <NavLink to="/tokens">Tokens</NavLink>
-          <NavLink to="/launch">Launch</NavLink>
           <NavLink to="/qubit">The Qubit</NavLink>
           <NavLink to="/entangle">Entangle</NavLink>
           <NavLink to="/wallets">Wallets</NavLink>
@@ -76,6 +75,7 @@ function Shell() {
         </nav>
         <div className="nav-right">
           <a className="nav-x" href={X_URL} target="_blank" rel="noreferrer" aria-label="Qpad on X"><XIcon /></a>
+          <NavLink to="/launch" className="btn primary nav-launch"><span className="long">Launch a coin</span><span className="short">Launch</span></NavLink>
           <ConnectButton />
         </div>
       </header>
