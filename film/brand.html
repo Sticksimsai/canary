@@ -357,33 +357,19 @@ window.renderPfp = (seed = 3) => {
 window.renderBanner = (seed = 5) => {
   SEED = seed;
   ctx.drawImage(paper, 0, 0, W, H);
-  ctx.strokeStyle = 'rgba(59,111,224,.07)'; ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  for (let y = 0; y < H; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  // caged canary hanging from the top edge, slightly swung
-  rc.line(1215, -10, 1215, 40, o({ strokeWidth: 3 }));
-  ctx.save(); ctx.translate(1215, 40); ctx.rotate(-.05); ctx.translate(-1215, -40);
-  cage(1215, 30, 1.55, 0.35, 0, 'sing');
+  // the canary in its cage, hanging from the top edge
+  rc.line(1150, -10, 1150, 46, o({ strokeWidth: 3 }));
+  ctx.save(); ctx.translate(1150, 46); ctx.rotate(-.04); ctx.translate(-1150, -46);
+  cage(1150, 36, 1.5, 0.35, 0, 'sing');
   ctx.restore();
-  notes(1330, 210, 0.3, 1.5);
-  // wordmark
-  const cx = 620;
-  ctx.font = '800 190px Bricolage'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  notes(1262, 215, 0.3, 1.4);
+  // wordmark + one short line
+  const cx = 640;
+  ctx.font = '800 200px Bricolage'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   const wq = ctx.measureText('q').width, wa = ctx.measureText('anary').width, x0 = cx - (wq + wa) / 2;
-  ctx.fillStyle = ORG; ctx.fillText('q', x0, 250); ctx.fillStyle = INK; ctx.fillText('anary', x0 + wq, 250);
-  rc.curve([[x0 + 4, 290], [x0 + (wq + wa) * .3, 300], [x0 + (wq + wa) * .65, 284], [x0 + wq + wa, 296]], o({ stroke: RED, strokeWidth: 6 }));
-  ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.font = '700 50px Caveat';
-  ctx.fillText('memecoins a quantum computer can’t rug', cx, 362);
-  // tag pills
-  const tags = ['paired with USDC', 'no mint keys', 'liquidity locked', 'on Raydium'];
-  ctx.font = '600 22px Bricolage';
-  const ws = tags.map((t) => ctx.measureText(t).width + 36), total = ws.reduce((a, b) => a + b, 0) + 14 * (tags.length - 1);
-  let x = cx - total / 2;
-  tags.forEach((t, i) => {
-    rc.rectangle(x, 400, ws[i], 40, o({ fill: i === 0 ? '#c9f2d6' : '#fffaf0', fillStyle: 'solid', strokeWidth: 2.4, roughness: 1.1 }));
-    ctx.fillStyle = INK; ctx.fillText(t, x + ws[i] / 2, 427); x += ws[i] + 14;
-  });
-  ctx.font = '700 36px Caveat'; ctx.fillStyle = '#8a5a12'; ctx.save(); ctx.translate(1215, 470); ctx.rotate(-.04); ctx.fillText('qanary.fun', 0, 0); ctx.restore();
+  ctx.fillStyle = ORG; ctx.fillText('q', x0, 285); ctx.fillStyle = INK; ctx.fillText('anary', x0 + wq, 285);
+  ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.font = '700 52px Caveat';
+  ctx.fillText('memecoins with a quantum alarm', cx, 375);
 };
 window.render = (frame) => {
   const t = frame / FPS;
