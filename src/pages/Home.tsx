@@ -110,7 +110,7 @@ export default function Home() {
           </table>
         )}
 
-        <div id="how" className="section-head"><div><h2>How <em>Qpad</em> works</h2><p>26 seconds. Five things every coin gets.</p></div></div>
+        <div id="how" className="section-head"><div><h2>How <em>Qpad</em> works</h2><p>28 seconds. Five things every coin gets.</p></div></div>
         <Reveal><HowVideo /></Reveal>
         <div style={{ marginTop: 34 }}><Reveal><HowFlow /></Reveal></div>
 
