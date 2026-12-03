@@ -62,6 +62,9 @@ export default function Admin() {
             <div className="sticker" style={{ padding: 14 }}>
               <p style={{ margin: 0 }}>Live: <a className="mono" href={solscan(p.id)} target="_blank" rel="noreferrer">{p.id}</a></p>
               <p className="small muted" style={{ margin: '6px 0 0' }}>Platform fee {pct(p.feeRate)} · creator fee {pct(p.creatorFeeRate)} · Raydium fee {pct(info.usdcConfig?.tradeFeeRate)}</p>
+              <p className="small muted" style={{ margin: '10px 0 0' }}>The platform was created under the old name. This sets its on-chain name to Qpad, its website to this domain and its image to the new logo. Three small transactions; the platform ID and fees stay the same.</p>
+              <button className="btn" style={{ marginTop: 10 }} disabled={busy}
+                onClick={() => run('/api/admin/platform/rebrand/build', {}, 'rebrand', 'Platform renamed to Qpad on-chain.')}>Rename platform to Qpad</button>
             </div>
           ) : (
             <>
@@ -71,7 +74,7 @@ export default function Admin() {
                 <li>At graduation: {info.lp.burnScale / 10000}% of LP burned, {info.lp.platformScale / 10000}% kept by you as a locked fee position</li>
               </ul>
               <label className="small" style={{ fontWeight: 700 }}>Graduated pool fee (Raydium CPMM)
-                <select value={cp} onChange={(e) => setCp(e.target.value)} style={{ display: 'block', marginTop: 6, padding: 10, borderRadius: 8, border: '2px solid var(--ink)', width: '100%', font: 'inherit' }}>
+                <select value={cp} onChange={(e) => setCp(e.target.value)} style={{ display: 'block', marginTop: 6, width: '100%' }}>
                   {info.cpmm.map((c) => <option key={c.id} value={c.id}>{pct(c.tradeFeeRate)} (config #{c.index})</option>)}
                 </select>
               </label>

@@ -127,7 +127,7 @@ export async function buildCreatePlatform(connection, { admin, claimWallet, cpCo
     programId: PROGRAM, platformAdmin: admin, platformClaimFeeWallet: claimWallet || admin, platformLockNftWallet: admin,
     platformVestingWallet: admin, cpConfigId: new PublicKey(cpConfigId), transferFeeExtensionAuth: admin,
     migrateCpLockNftScale: { platformScale: new BN(LP_SCALE.platformScale), creatorScale: new BN(LP_SCALE.creatorScale), burnScale: new BN(LP_SCALE.burnScale) },
-    creatorFeeRate: new BN(FEES.creator), feeRate: new BN(FEES.platform), name: 'Qanary', web, img, txVersion: TxVersion.V0,
+    creatorFeeRate: new BN(FEES.creator), feeRate: new BN(FEES.platform), name: 'Qpad', web, img, txVersion: TxVersion.V0,
   });
   return { transaction, platformId: extInfo.platformId.toBase58() };
 }
@@ -140,6 +140,20 @@ export async function buildSetClaimWallet(connection, { admin, platformId, walle
     updateInfo: { type: 'updateClaimFeeWallet', value: wallet }, txVersion: TxVersion.V0,
   });
   return transaction;
+}
+
+// Rename the platform on-chain (name, website, image). One small transaction per field.
+export async function buildRebrand(connection, { admin, platformId, name, web, img }) {
+  const r = await sdkFor(connection, admin);
+  const out = [];
+  for (const [type, value] of [['updateName', name], ['updateWeb', web], ['updateImg', img]]) {
+    const { transaction } = await r.launchpad.updatePlatformConfig({
+      programId: PROGRAM, platformAdmin: admin, platformId: new PublicKey(platformId),
+      updateInfo: { type, value }, txVersion: TxVersion.V0,
+    });
+    out.push(transaction);
+  }
+  return out;
 }
 
 export async function buildClaimPlatform(connection, { admin, platformId }) {

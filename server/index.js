@@ -345,7 +345,7 @@ app.post('/api/admin/platform/build', wrap(async (req, res) => {
   if (existing?.exists) throw httpErr(409, 'Platform already exists: ' + existing.id);
   const cpConfigId = pk(req.body?.cpConfigId, 'CPMM config');
   const web = PUBLIC_URL || baseUrl(req);
-  const { transaction, platformId } = await LL.buildCreatePlatform(connection, { admin, claimWallet: KEEPER.publicKey, cpConfigId, web, img: `${web}/qanary-pfp.png` });
+  const { transaction, platformId } = await LL.buildCreatePlatform(connection, { admin, claimWallet: KEEPER.publicKey, cpConfigId, web, img: `${web}/qpad-logo.jpg` });
   res.json({ txs: [b64(transaction)], platformId });
 }));
 app.post('/api/admin/claim/build', wrap(async (req, res) => {
@@ -379,6 +379,14 @@ app.get('/api/keeper', wrap(async (_req, res) => {
 app.post('/api/admin/keeper/run', wrap(async (req, res) => {
   requireAdmin(req.body?.admin);
   res.json(await keeper.tick('manual'));
+}));
+app.post('/api/admin/platform/rebrand/build', wrap(async (req, res) => {
+  const admin = requireAdmin(req.body?.admin);
+  const p = await platform(true);
+  if (!p?.exists) throw httpErr(404, 'No platform yet');
+  const web = PUBLIC_URL || baseUrl(req);
+  const txs = await LL.buildRebrand(connection, { admin, platformId: p.id, name: 'Qpad', web, img: `${web}/qpad-logo.jpg` });
+  res.json({ txs: txs.map(b64) });
 }));
 app.post('/api/admin/keeper/point/build', wrap(async (req, res) => {
   const admin = requireAdmin(req.body?.admin);
