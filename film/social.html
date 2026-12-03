@@ -395,6 +395,31 @@ window.renderPost = (n, seed = 4) => {
     });
     hand('qanary.fun', W / 2, 630, 38, { color: '#8a5a12' });
   }
+  if (n === 5) { // token lock
+    // supply wheel with the locked 4% slice, padlock on top
+    const cx = 330, cy = 340, R = 190;
+    rc.circle(cx, cy, R * 2, crayon('#f1e6c8', { hachureAngle: 30, hachureGap: 7 }));
+    const a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * 0.04;
+    rc.arc(cx, cy, R * 2, R * 2, a0 - .02, a1 + .02, true, crayon(ORG, { hachureGap: 3 }));
+    rc.circle(cx, cy, R * 2, o({ strokeWidth: 3 }));
+    ctx.font = '800 92px Bricolage'; ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText('4%', cx, cy + 20);
+    hand('of supply', cx, cy + 70, 40, { weight: 400, color: '#5b4a30' });
+    lockIcon(cx + 150, cy - 175, 1.25);
+    // copy
+    ctx.font = '800 70px Bricolage'; ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.fillText('locked.', 620, 190);
+    hand('4% of supply', 624, 275, 50, { align: 'left' });
+    hand('locked for 12 months', 624, 335, 50, { align: 'left' });
+    hand('via Streamflow', 624, 395, 50, { align: 'left', color: ORG });
+    rc.curve([[624, 410], [760, 420], [905, 406]], o({ stroke: RED, strokeWidth: 4 }));
+    // timeline
+    const x0 = 624, x1 = 1110, ty = 500;
+    rc.line(x0, ty, x1, ty, o({ strokeWidth: 4 }));
+    rc.circle(x0, ty, 18, o({ fill: INK, fillStyle: 'solid' })); rc.circle(x1, ty, 18, o({ fill: YEL, fillStyle: 'solid', strokeWidth: 3 }));
+    hand('locked today', x0, ty + 45, 32, { align: 'left', weight: 400 });
+    hand('12 months', x1, ty + 45, 32, { align: 'right', weight: 400 });
+    hand('on-chain, anyone can verify', 624, 610, 34, { align: 'left', weight: 400, color: '#5b4a30' });
+    hand('qanary.fun', 1110, 640, 38, { align: 'right', color: '#8a5a12' });
+  }
 };
 
 // ── launch video (1080×1080) ──

@@ -7,7 +7,7 @@ async def main(args):
             pg = await b.new_page(viewport={'width': 1200, 'height': 675})
             errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto('http://localhost:8765/social.html?w=1200&h=675'); await pg.wait_for_function('window.ready===true', timeout=20000)
-            for n in [1,2,3,4]:
+            for n in [int(a[4:]) for a in args if a.startswith('post') and a[4:].isdigit()] or [1,2,3,4]:
                 d = await pg.evaluate(f"(()=>{{renderPost({n});return document.getElementById('c').toDataURL('image/png')}})()")
                 open(f'post{n}.png','wb').write(base64.b64decode(d.split(',')[1]))
             print('posts', errs)
