@@ -18,10 +18,10 @@ for (let i = 0; ; i++) {
   console.log(i, bs58.encode(Q.toBytes())); break;
 }`;
 
-type Run = { at: number; fed: number; claimTx: string | null; splitTx: string };
-type Keeper = { address: string; share: number; fedTotal: number; everyMinutes: number; minUsdc: number; nextRunAt: number | null; runs?: Run[] };
+export type Run = { at: number; fed: number; claimTx: string | null; splitTx: string };
+export type Keeper = { address: string; share: number; fedTotal: number; everyMinutes: number; minUsdc: number; nextRunAt: number | null; runs?: Run[] };
 
-const Out = () => <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden><path d="M5 11l6-6M6 5h5v5" stroke="currentColor" strokeWidth="1.3" fill="none" /></svg>;
+export const Out = () => <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden><path d="M5 11l6-6M6 5h5v5" stroke="currentColor" strokeWidth="1.3" fill="none" /></svg>;
 
 function AddrCard({ label, note, address }: { label: string; note: string; address: string }) {
   const [copied, setCopied] = useState(false);
@@ -39,7 +39,7 @@ function AddrCard({ label, note, address }: { label: string; note: string; addre
 }
 
 /** The 15-minute fee cycle as a ring: an arc fills until the next run, a dot keeps orbiting. */
-function CycleRing({ keeper, paused }: { keeper: Keeper | null; paused: boolean }) {
+export function CycleRing({ keeper, paused }: { keeper: Keeper | null; paused: boolean }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const total = (keeper?.everyMinutes || 15) * 60_000;

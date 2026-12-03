@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { compact, ago, short } from '../api';
+import { compact, ago, short, usd, solscan } from '../api';
+import { CycleRing, Out, type Keeper } from './Bounty';
 import { useCanary } from '../main';
 import { CountUp, Reveal, Film, HowFlow, HowVideo, Cipher } from '../fx';
 
@@ -24,6 +25,8 @@ type Tab = 'new' | 'top' | 'soon' | 'grad';
 
 export default function Home() {
   const { state, coins, keeper } = useCanary();
+  const k = keeper as unknown as Keeper | null; // the same /api/keeper payload, with cycle data
+  const lastRun = k?.runs?.[0] || null;
   const nav = useNavigate();
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<Tab>('new');
@@ -62,10 +65,59 @@ export default function Home() {
           <div><span>USDC in curves</span><b><CountUp value={inCurves} decimals={0} /></b><small>across every live coin</small></div>
         </div>
 
-        <Link to="/qubit" className="promo"><Film name="qubit" />
-          <div><h3>The Qubit, <em>a bounty no key can move</em></h3><p>While it stays put, nobody has broken the keys. If it moves, quantum has arrived.</p></div>
-          <span className="btn">See the Qubit →</span>
-        </Link>
+        <section id="qubit" className="hq">
+          <Reveal>
+            <div className="hq-head">
+              <div><span className="eyebrow">The Qubit</span><h2>A bounty <em>no key can move</em></h2></div>
+              <p>Every coin on Qpad is watched by one wallet. It holds USDC and has no key, so only a quantum computer could ever spend it. While it sits still, nobody has broken the keys. If it moves, everyone knows at once.</p>
+            </div>
+            <div className="hq-top">
+              <Link to="/qubit" className={state?.tripped ? 'hq-film alarm' : 'hq-film'}>
+                <Film name="qubit" />
+                <div className="hq-live">
+                  <span className="qk">Live bounty</span>
+                  <div className="qbig"><CountUp value={state?.bountyUsdc ?? 0} /> <small>USDC</small></div>
+                  <div className={state?.tripped ? 'hq-state bad' : 'hq-state'}><i className="pip" />{state?.tripped ? 'Collapsed: the bounty moved' : 'Coherent: the bounty has not moved'}<span>· checked {state?.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'}</span></div>
+                </div>
+              </Link>
+              <div className="qcard qring"><CycleRing keeper={k} paused={!!state?.tripped} /></div>
+            </div>
+            <div className="hq-row">
+              <div className="qcard"><span className="qk">Fed from fees</span><div className="qmid">{usd(k?.fedTotal ?? 0, 2)}</div><p>{k?.share ?? 20}% of every platform fee goes in, every {k?.everyMinutes ?? 15} minutes.</p></div>
+              <div className="qcard"><span className="qk">Last cycle</span><div className="qmid">{lastRun ? `+${usd(lastRun.fed, 2)}` : 'Waiting'}</div>
+                {lastRun ? <div className="qlinks"><span className="muted small">{ago(lastRun.at)}</span><a href={solscan(lastRun.splitTx, 'tx')} target="_blank" rel="noreferrer">Solscan <Out /></a></div> : <p>Runs once {usd(k?.minUsdc ?? 5)} of fees has built up.</p>}</div>
+              <div className="qcard"><span className="qk">Bounty wallet</span><div className="qmid hq-addr">{state ? short(state.tripwire, 5) : '…'}</div>
+                {state && <div className="qlinks"><span className="muted small">No key exists</span><a href={solscan(state.tripwireAta)} target="_blank" rel="noreferrer">Solscan <Out /></a></div>}</div>
+            </div>
+          </Reveal>
+          <Reveal>
+            <div className="hq-cols">
+              <div>
+                <h3>How it <em>works</em></h3>
+                <ol className="hq-list">
+                  <li><span>01</span><div><b>A wallet made without a key</b><p>Its address comes from a public phrase, not from a secret. Anyone can re-run the maths and get the same address.</p></div></li>
+                  <li><span>02</span><div><b>Real money sits inside</b><p>USDC, topped up from trading fees every {k?.everyMinutes ?? 15} minutes. The bigger it gets, the more worth taking.</p></div></li>
+                  <li><span>03</span><div><b>Only quantum could take it</b><p>Spending it means working out a key from an address. That is the one thing a strong quantum computer is expected to do.</p></div></li>
+                  <li><span>04</span><div><b>If it moves, Qpad pauses</b><p>Launches and trading stop within a minute, before anyone can be picked off one wallet at a time.</p></div></li>
+                </ol>
+              </div>
+              <div>
+                <h3>Why it <em>matters</em></h3>
+                <ol className="hq-list">
+                  <li><span>A</span><div><b>Fear arrives before quantum does</b><p>One headline can sink a market years early. The Qubit replaces rumour with something anyone can check in ten seconds.</p></div></li>
+                  <li><span>B</span><div><b>The first theft would be quiet</b><p>Whoever breaks keys first has every reason to hide it. A public bounty gives them a reason to show their hand.</p></div></li>
+                  <li><span>C</span><div><b>You get the warning first</b><p>Every Solana wallet uses the same kind of key. When the Qubit goes, that is the signal to act, here and everywhere else.</p></div></li>
+                  <li><span>D</span><div><b>Nothing to trust</b><p>No team, no oracle, no vote. The wallet, its balance and every feed are on-chain.</p></div></li>
+                </ol>
+              </div>
+            </div>
+            <div className="hq-actions">
+              <Link to="/qubit" className="btn primary">Open the Qubit</Link>
+              <Link to="/docs#verify" className="text-link">Verify it yourself</Link>
+              <Link to="/entangle" className="text-link">Entangle your wallet</Link>
+            </div>
+          </Reveal>
+        </section>
 
         <div id="markets" className="section-head">
           <div><h2>Markets</h2><p>Every coin launched under Qpad, priced in USDC.</p></div>
