@@ -5,7 +5,7 @@ import { api, signAndSend, usd, solscan } from '../api';
 import { useCanary } from '../main';
 
 type Info = {
-  platform: { id: string; exists: boolean; feeRate?: number; creatorFeeRate?: number; unclaimedUsdc?: number; claimWallet?: string | null } | null;
+  platform: { id: string; exists: boolean; name?: string | null; feeRate?: number; creatorFeeRate?: number; unclaimedUsdc?: number; claimWallet?: string | null } | null;
   keeper: Keeper;
   usdcConfig: { id: string; index: number; tradeFeeRate: number; minFundRaisingUsdc: number } | null;
   cpmm: { id: string; index: number; tradeFeeRate: number }[];
