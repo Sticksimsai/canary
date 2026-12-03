@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { compact, ago, short, usd, solscan } from '../api';
+import { api, compact, ago, short, usd, solscan, type Coin } from '../api';
 import { CycleRing, Out, type Keeper } from './Bounty';
 import { useCanary } from '../main';
 import { CountUp, Reveal, Film, HowFlow, HowVideo, Cipher } from '../fx';
@@ -22,6 +22,27 @@ const SAFEGUARDS: [string, string, string, string][] = [
 ];
 
 type Tab = 'new' | 'top' | 'soon' | 'grad';
+
+// The project's own token. Shown in the hero so nobody has to hunt for the real contract address.
+export const MAIN_TOKEN = '2nnimyEgFYKg5KpmYC548ifmBMaGpQF8piHcyh3CaB4J';
+function MainToken() {
+  const [coin, setCoin] = useState<Coin | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { api<Coin>(`/api/coins/${MAIN_TOKEN}`).then(setCoin).catch(() => {}); }, []);
+  const copy = () => { navigator.clipboard?.writeText(MAIN_TOKEN); setCopied(true); setTimeout(() => setCopied(false), 1600); };
+  return (
+    <div className="ca-bar">
+      <span className="ca-tag"><i className="pip" />{coin ? `$${coin.symbol}` : 'Qpad token'} · CA</span>
+      <button className="ca-addr" onClick={copy} title="Copy contract address">
+        <code className="long">{MAIN_TOKEN}</code><code className="short">{short(MAIN_TOKEN, 6)}</code>
+        <em>{copied ? 'Copied' : 'Copy'}</em>
+      </button>
+      {coin
+        ? <Link to={`/coin/${MAIN_TOKEN}`} className="ca-go">Trade {compact(coin.marketCap)} <Out /></Link>
+        : <a href={solscan(MAIN_TOKEN, 'token')} target="_blank" rel="noreferrer" className="ca-go">Solscan <Out /></a>}
+    </div>
+  );
+}
 
 export default function Home() {
   const { state, coins, keeper } = useCanary();
@@ -55,6 +76,7 @@ export default function Home() {
             <a href="#disposable" className="text-link">Buy with a disposable wallet</a>
             <p className="side">Quantum fear can move markets long before quantum ever arrives. The Qubit gives everyone something to check instead of a headline.</p>
           </div>
+          <MainToken />
         </div>
       </section>
 
