@@ -7,6 +7,8 @@ services:
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
+    domains:
+      - qanary.fun
     autoDeploy: true
     disk:
       name: canary-data
@@ -16,6 +18,8 @@ services:
       - key: DATA_DIR
         value: /var/data
       - key: RPC_URL
-        value: https://api.mainnet-beta.solana.com
+        sync: false
+      - key: PUBLIC_URL
+        value: https://qanary.fun
       - key: ADMIN_WALLET
         sync: false

@@ -1,4 +1,4 @@
-# Canary
+# Qanary (qanary.fun)
 
 A USDC-paired memecoin launchpad on Solana with a live **quantum tripwire**.
 

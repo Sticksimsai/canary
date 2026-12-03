@@ -273,7 +273,7 @@ function drawScene(name, t, lt, dur) {
       if (lt > 2.6) rc.linearPath([[506, 308], [522, 320], [504, 330]], o({ strokeWidth: 2.6 }));
       handText('USDC bounty', 960, 420, 40, lt, 2.8, .6, { rot: .05 });
       if (lt > 3.3) rc.curve([[880, 410], [820, 400], [770, 420]], o({ strokeWidth: 2.6 }));
-      caption('So we built a canary: a USDC bounty in a wallet', lt, .4, 'nobody has the key to. Not even us.');
+      caption('So Qanary built a canary: a USDC bounty in a wallet', lt, .4, 'nobody has the key to. Not even us.');
       break;
     }
     case 'alarm': {
@@ -295,13 +295,13 @@ function drawScene(name, t, lt, dur) {
       cage(330, 120, 1.05, t, .03, 'sing'); notes(390, 260, t, 1.1);
       const p = outBack(prog(lt, .2, .8));
       ctx.save(); ctx.translate(820, 330); ctx.scale(p, p);
-      ctx.font = '800 150px Bricolage'; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText('canary', 0, 0);
+      ctx.font = '800 150px Bricolage'; ctx.textAlign = 'left'; const wq = ctx.measureText('q').width, wa = ctx.measureText('anary').width; ctx.fillStyle = ORG; ctx.fillText('q', -(wq + wa) / 2, 0); ctx.fillStyle = INK; ctx.fillText('anary', -(wq + wa) / 2 + wq, 0);
       ctx.restore();
       if (lt > .8) rc.curve([[620, 360], [720, 372], [820, 356], [920, 372], [1020, 360]], o({ stroke: RED, strokeWidth: 5 }));
       handText('launch memecoins a quantum', 820, 440, 46, lt, .8, .8);
       handText('computer can’t rug', 820, 490, 46, lt, 1.5, .6);
       handText('paired with USDC · no mint keys · LP locked forever', 820, 560, 30, lt, 2.1, .9, { color: '#5b4a30', weight: 400 });
-      handText('canary-mexm.onrender.com', 820, 630, 36, lt, 2.9, .8, { color: '#8a5a12' });
+      handText('qanary.fun', 820, 635, 52, lt, 2.9, .6, { color: '#8a5a12' });
       break;
     }
   }

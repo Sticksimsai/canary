@@ -36,7 +36,7 @@ function Shell() {
           : <><span className="long">The canary is singing: no quantum attack detected. Bounty</span><span className="short">All clear · bounty</span> <b>{usd(state?.bountyUsdc, 2)}</b> · <Link to="/canary">what's this?</Link></>}
       </div>
       <header className="nav">
-        <Link to="/" className="brand"><Mark /> canary</Link>
+        <Link to="/" className="brand"><Mark /> <span><b className="q">q</b>anary</span></Link>
         <nav>
           <NavLink to="/" end>Coins</NavLink>
           <NavLink to="/launch">Launch</NavLink>
@@ -58,7 +58,7 @@ function Shell() {
         </Routes>
       </main>
       <footer>
-        <span>Canary · memecoins paired with USDC, watched by a quantum alarm · Solana</span>
+        <span>Qanary · qanary.fun · memecoins paired with USDC, watched by a quantum alarm · Solana</span>
         <span className="muted">Not financial advice. Memecoins can go to zero.</span>
       </footer>
     </StateCtx.Provider>

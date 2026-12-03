@@ -57,7 +57,7 @@ export default function Bounty() {
         <li><b>A wallet nobody can open.</b> Normally a wallet starts with a secret key. We made this one backwards, from a public phrase, so no secret key exists. Not for us, not for anyone.</li>
         <li><b>Only a quantum computer could open it.</b> Working out a wallet's secret key from its address is exactly the job a powerful quantum computer is expected to do one day.</li>
         <li><b>So it's an alarm.</b> We put USDC in it as a bounty. If that money ever moves, someone has broken crypto keys, and it's public proof.</li>
-        <li><b>When it rings, Canary protects holders.</b> Launches and trading pause, and holders use their <Link to="/lifeboat">lifeboat phrase</Link> to prove what's theirs.</li>
+        <li><b>When it rings, Qanary protects holders.</b> Launches and trading pause, and holders use their <Link to="/lifeboat">lifeboat phrase</Link> to prove what's theirs.</li>
       </ol>
 
       <h3>The bounty wallet</h3>
@@ -84,7 +84,7 @@ export default function Bounty() {
         <summary>What the canary can't do</summary>
         <ul className="small" style={{ marginTop: 10, paddingLeft: 18 }}>
           <li>It relies on the first quantum attacker taking the bounty before, or while, attacking anything else. A bigger bounty makes that more likely, not certain.</li>
-          <li>The pause covers trading through Canary. It can't freeze coins in other apps.</li>
+          <li>The pause covers trading through Qanary. It can't freeze coins in other apps.</li>
           <li>Lifeboat payouts and an on-chain pause switch come in phase 2. Saving your phrase now means your proof is dated before anything happens.</li>
         </ul>
       </details>

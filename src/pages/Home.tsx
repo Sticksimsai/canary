@@ -85,7 +85,7 @@ export default function Home() {
         <div>
           <span className="eyebrow">the canary in the crypto coal mine</span>
           <h1>Launch memecoins that a <span className="squiggle">quantum computer<svg viewBox="0 0 300 16" preserveAspectRatio="none"><path pathLength={1} d="M2 10 Q 20 2 40 9 T 80 9 T 120 9 T 160 9 T 200 9 T 240 9 T 298 8" /></svg></span> can't rug.</h1>
-          <p className="lede">Quantum computers may one day crack crypto wallets. Canary coins are built so there's nothing to crack,
+          <p className="lede">Quantum computers may one day crack crypto wallets. Qanary coins are built so there's nothing to crack,
             and a live alarm tells everyone the moment it happens.</p>
           <div className="row">
             <Link to="/launch" className="btn primary">Launch a coin →</Link>
@@ -141,7 +141,7 @@ export default function Home() {
         {[
           ['Is this real quantum protection?', 'It protects the parts we control: no mint keys, locked liquidity, and USDC pairs. Your own wallet still uses normal Solana keys. The canary is an early warning, not a force field.'],
           ['Who controls the bounty wallet?', 'Nobody. Its address was generated from a public phrase, so no private key was ever created. Anyone can check this on the canary page.'],
-          ['What happens if the alarm rings?', 'Launching and trading on Canary pause, so stolen coins can’t be dumped into USDC here. Holders then use their lifeboat phrase to prove what’s theirs.'],
+          ['What happens if the alarm rings?', 'Launching and trading on Qanary pause, so stolen coins can’t be dumped into USDC here. Holders then use their lifeboat phrase to prove what’s theirs.'],
           ['What does it cost?', 'Launching is free apart from Solana network fees. Each trade has a 1% fee: half to the coin’s creator, half to the platform, which feeds part of it to the bounty.'],
         ].map(([qq, a]) => (
           <details key={qq} className="sticker"><summary>{qq}</summary><p>{a}</p></details>

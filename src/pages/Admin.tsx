@@ -50,7 +50,7 @@ export default function Admin() {
         <p>Live: <a className="mono" href={solscan(state.configKey)} target="_blank" rel="noreferrer">{state.configKey}</a></p>
       ) : (
         <>
-          <p className="small muted">Creates the Meteora config for every Canary launch: USDC quote, $4K → $40K curve, 1% fee split 50/50, no mint authority, all LP permanently locked. Your wallet is the fee claimer. Costs a little SOL in rent.</p>
+          <p className="small muted">Creates the Meteora config for every Qanary launch: USDC quote, $4K → $40K curve, 1% fee split 50/50, no mint authority, all LP permanently locked. Your wallet is the fee claimer. Costs a little SOL in rent.</p>
           <button className="btn primary" disabled={busy} onClick={createConfig}>{busy ? 'Confirm…' : 'Create launch config'}</button>
         </>
       )}

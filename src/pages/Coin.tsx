@@ -101,7 +101,7 @@ export default function CoinPage() {
               {busy ? 'Confirm in your wallet…' : !publicKey ? 'Connect wallet' : side === 'buy' ? `Buy $${coin.symbol}` : `Sell $${coin.symbol}`}
             </button>
             {msg && <p className={msg.startsWith('Bought') || msg.startsWith('Sold') ? 'small ok-text' : 'small msg'} style={{ marginTop: 10 }}>{msg}</p>}
-            <p className="small muted" style={{ marginTop: 12 }}>1% fee per trade: half to the creator, half to Canary (part of which grows the bounty).</p>
+            <p className="small muted" style={{ marginTop: 12 }}>1% fee per trade: half to the creator, half to Qanary (part of which grows the bounty).</p>
             <p className="small"><Link to="/lifeboat">Saved your lifeboat phrase yet?</Link></p>
           </>
         )}

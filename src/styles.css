@@ -378,3 +378,5 @@ footer { max-width: 1160px; margin: 0 auto; padding: 24px 22px 40px; display: fl
 .pf-facts b { display: block; font: 800 17px var(--head); }
 .pf-facts span { font-size: 12px; color: var(--muted); }
 .pf-foot { text-align: center; }
+
+.brand .q { color: var(--orange); font-weight: 800; }
