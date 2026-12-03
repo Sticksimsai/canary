@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { api, usd, short, solscan, ago } from '../api';
-import { PREVIEW, demoActivity } from '../demo';
 
 type Trade = { t: number; side: 'buy' | 'sell'; usdc: number; tokens: number; owner: string; sig: string };
 type Candle = { t: number; o: number; h: number; l: number; c: number };
@@ -111,7 +110,6 @@ export default function CoinActivity({ mint, supply, marketCap, symbol }: { mint
   const [a, setA] = useState<Activity | null>(null);
   const [tab, setTab] = useState<'trades' | 'holders'>('trades');
   useEffect(() => {
-    if (mint === PREVIEW) { setA(demoActivity() as Activity); return; }
     const load = () => api<Activity>(`/api/coins/${mint}/activity`).then(setA).catch(() => {});
     load(); const t = setInterval(load, 12_000); return () => clearInterval(t);
   }, [mint]);

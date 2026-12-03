@@ -814,7 +814,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 @media (max-width: 560px) { .qsteps, .qgrid2 { grid-template-columns: 1fr; } .qhead { margin-top: 40px; } .qmid { font-size: 27px; } .qaddr p { min-height: 0; } }
 
 /* ---------- Home: the Qubit section ---------- */
-.hq { margin: 64px 0 24px; scroll-margin-top: 90px; }
+.hq { margin: 88px 0 24px; scroll-margin-top: 90px; }
 .hq-head { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; margin-bottom: 22px; }
 .hq-head h2 { font-size: clamp(36px, 5vw, 56px); }
 .hq-head h2 em { color: var(--gold); }
@@ -878,11 +878,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .tk-empty { display: grid; grid-template-columns: 1fr 380px; gap: 40px; align-items: center; padding: 34px; border: 1px solid var(--line); border-radius: 4px; background: radial-gradient(70% 120% at 100% 50%, #17150e, var(--panel)); }
 .tk-empty h3 { margin: 0 0 8px; font-size: 36px; } .tk-empty h3 em { color: var(--gold); }
 .tk-empty p { color: var(--muted); margin: 0; max-width: 440px; }
-/* preview token page */
-.preview-bar { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 16px; border: 1px solid var(--gold-2); border-radius: 4px; background: #17150e; color: var(--muted); font-size: 14.5px; }
-.preview-bar b { color: var(--yellow); font-weight: 500; }
-.preview-bar .btn { height: 38px; }
-.is-preview a[href*="solscan.io"] { pointer-events: none; text-decoration: none; }
+.tk-empty.solo { grid-template-columns: 1fr; }
 @media (max-width: 900px) { .tk-stats { grid-template-columns: 1fr 1fr; } .tk-leads { grid-template-columns: 1fr; } .tk-grid { grid-template-columns: 1fr 1fr; } .tk-empty { grid-template-columns: 1fr; padding: 22px; gap: 24px; } }
 @media (max-width: 600px) { .tk-grid { grid-template-columns: 1fr; } .tk-tools { width: 100%; } .tk-tools .search { flex: 1; width: auto; min-width: 0; } }
 
@@ -924,7 +920,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .cbtn-menu a:hover { background: var(--panel-2); color: var(--ink); }
 
 /* ---------- Home: disposable wallets ---------- */
-.hd { margin: 88px 0 24px; scroll-margin-top: 90px; }
+.hd { margin: 64px 0 24px; scroll-margin-top: 90px; }
 .hd-top { display: grid; grid-template-columns: 1.45fr 1fr; gap: 28px; align-items: start; }
 .hd-top .how-video { margin: 0; }
 .hd-side .hq-list li:first-child { padding-top: 4px; }

@@ -4,7 +4,6 @@ import { Coin, compact, ago, short, usd } from '../api';
 import { useCanary } from '../main';
 import { CountUp, Reveal } from '../fx';
 import { Progress } from './Home';
-import { demoCoin } from '../demo';
 
 type Filter = 'all' | 'live' | 'soon' | 'grad';
 type Sort = 'mc' | 'new' | 'prog' | 'raised';
@@ -115,16 +114,14 @@ export default function Tokens() {
 
       {coins && all.length === 0 && (
         <Reveal>
-          <div className="tk-empty">
+          <div className="tk-empty solo">
             <div>
               <h3>No coins <em>yet</em></h3>
-              <p>The first launch will show up here within a minute. Until then, this is what a token looks like on Qpad.</p>
+              <p>The first launch will show up here within a minute.</p>
               <div className="hq-actions" style={{ marginTop: 18 }}>
                 <Link to="/launch" className="btn primary">Be the first to launch</Link>
-                <Link to="/coin/preview" className="text-link">Open the preview token page</Link>
               </div>
             </div>
-            <TokenCard c={demoCoin()} sample />
           </div>
         </Reveal>
       )}

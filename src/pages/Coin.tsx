@@ -6,7 +6,6 @@ import { api, Coin, signAndSend, usd, short, solscan } from '../api';
 import { useCanary } from '../main';
 import { Progress } from './Home';
 import CoinActivity from './CoinActivity';
-import { PREVIEW, demoCoin } from '../demo';
 import * as D from '../disposable';
 import type { Balances } from '../disposable';
 import { DisposableSetup, useDisposables } from '../disposableui';
@@ -61,12 +60,10 @@ export default function CoinPage() {
       setXEdit(null); setMsg('X link saved.'); load();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
-  const preview = mint === PREVIEW;
-  const load = () => preview ? Promise.resolve(setCoin(demoCoin())) : api<Coin>(`/api/coins/${mint}`).then(setCoin).catch((e) => setErr(e.message));
+  const load = () => api<Coin>(`/api/coins/${mint}`).then(setCoin).catch((e) => setErr(e.message));
   useEffect(() => { load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [mint]);
 
   async function trade() {
-    if (mint === PREVIEW) return setMsg('This is a preview. Launch a coin to get a real page like this.');
     if (usingDw) return tradeDisposable();
     if (!publicKey || !signTransaction) return setVisible(true);
     setBusy(true); setMsg('');
@@ -109,22 +106,16 @@ export default function CoinPage() {
   const pct = Math.round((coin.migrated ? 1 : coin.progress || 0) * 100);
 
   return (
-    <div className={preview ? 'coin-layout is-preview' : 'coin-layout'}>
-      {preview && (
-        <div className="preview-bar">
-          <span><b>Preview.</b> A sample token page with made-up numbers. Every coin launched on Qpad gets one like it.</span>
-          <Link to="/launch" className="btn primary">Launch a coin</Link>
-        </div>
-      )}
+    <div className="coin-layout">
       <section>
         <div className="coin-head">
           {coin.image ? <img src={coin.image} alt="" /> : <span className="thumb-letter">{(coin.symbol || "?")[0]}</span>}
           <div>
             <h1>{coin.name} <span className="tk">${coin.symbol}</span></h1>
             <div className="small muted">
-              <a className="mono" href={solscan(coin.mint, 'token')} target="_blank" rel="noreferrer">{preview ? 'sample address' : short(coin.mint, 6)}</a>
+              <a className="mono" href={solscan(coin.mint, 'token')} target="_blank" rel="noreferrer">{short(coin.mint, 6)}</a>
               {' · '}<button className="link" onClick={() => navigator.clipboard.writeText(coin.mint)}>copy address</button>
-              {' · '}created by <a className="mono" href={solscan(coin.creator)} target="_blank" rel="noreferrer">{preview ? 'a sample wallet' : short(coin.creator)}</a>
+              {' · '}created by <a className="mono" href={solscan(coin.creator)} target="_blank" rel="noreferrer">{short(coin.creator)}</a>
             </div>
             <div className="coin-links">
               {coin.twitter && <a className="chip" href={coin.twitter} target="_blank" rel="noreferrer">{/\/status\//.test(coin.twitter) ? 'X post' : 'X'} ↗</a>}
@@ -213,7 +204,7 @@ export default function CoinPage() {
             {side === 'buy' && <div className="row presets">{['5', '25', '100', '500'].map((p) => <button key={p} onClick={() => setAmount(p)}>${p}</button>)}</div>}
             {side === 'sell' && usingDw && dwHeld > 0 && <div className="row presets">{[['25%', 0.25], ['50%', 0.5], ['All', 1]].map(([l, f]) => <button key={l as string} onClick={() => setAmount(String(Math.floor(dwHeld * (f as number))))}>{l}</button>)}</div>}
             <button className={`btn full ${side === 'buy' ? 'primary' : 'danger'}`} disabled={busy || (!amount && !(usingDw && (!dw || !dw.backedUp)))} onClick={trade}>
-              {busy ? (usingDw ? 'Working…' : 'Confirm in your wallet…') : preview ? 'Preview only' : usingDw ? (!dw ? 'Create a disposable wallet' : !dw.backedUp ? 'Back up to continue' : side === 'buy' ? `Buy $${coin.symbol} with disposable` : `Sell $${coin.symbol} from disposable`) : !publicKey ? 'Connect wallet' : side === 'buy' ? `Buy $${coin.symbol}` : `Sell $${coin.symbol}`}
+              {busy ? (usingDw ? 'Working…' : 'Confirm in your wallet…') : usingDw ? (!dw ? 'Create a disposable wallet' : !dw.backedUp ? 'Back up to continue' : side === 'buy' ? `Buy $${coin.symbol} with disposable` : `Sell $${coin.symbol} from disposable`) : !publicKey ? 'Connect wallet' : side === 'buy' ? `Buy $${coin.symbol}` : `Sell $${coin.symbol}`}
             </button>
             {step && <p className="small dw-step"><i className="pip" />{step}</p>}
             {msg && <p className={msg.startsWith('Bought') || msg.startsWith('Sold') ? 'small ok-text' : 'small msg'} style={{ marginTop: 10 }}>{msg}</p>}
