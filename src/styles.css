@@ -938,3 +938,36 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .hd-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
 .hd-facts .qmid { margin: 0; color: var(--yellow); font-size: 40px; }
 @media (max-width: 900px) { .hd-top { grid-template-columns: 1fr; } .hd-facts { grid-template-columns: 1fr; } .hd { margin-top: 56px; } }
+
+/* ---------- Qubit page: the three addresses ---------- */
+.w2-row { display: grid; grid-template-columns: 1fr 74px 1fr 74px 1fr; align-items: stretch; }
+.wcard2 { display: flex; flex-direction: column; padding: 22px; border-top-width: 2px; }
+.wcard2.tone-plain { border-top-color: #55554e; } .wcard2.tone-gold { border-top-color: var(--yellow); background: radial-gradient(120% 60% at 50% 0%, #1b180f, var(--panel) 70%); } .wcard2.tone-green { border-top-color: var(--green); }
+.w2-top { display: flex; align-items: center; gap: 10px; }
+.w2-n { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; font: 500 12px var(--mono); color: var(--muted); }
+.w2-role { font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 4px 8px; border-radius: 2px; border: 1px solid var(--line-2); color: var(--muted); }
+.tone-gold .w2-role { color: var(--yellow); border-color: var(--gold-2); } .tone-green .w2-role { color: var(--green); border-color: #24492f; }
+.wcard2 h3 { font-size: 30px; margin: 14px 0 6px; }
+.wcard2 .w2-what { margin: 0; flex: 1; font-size: 14.5px; }
+.w2-live { margin-top: 16px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.w2-live span { font-size: 12.5px; color: var(--faint); }
+.w2-live b { font: 400 24px var(--serif); display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.w2-live small { font: 500 11px var(--mono); color: var(--muted); }
+.tone-gold .w2-live b { color: var(--yellow); }
+.w2-look { margin: 12px 0 14px; font-size: 13.5px; color: var(--ink); line-height: 1.45; min-height: 58px; }
+.w2-look span { display: block; font-size: 11.5px; color: var(--faint); margin-bottom: 2px; }
+.w2-addr { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; margin-bottom: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 3px; cursor: pointer; text-align: left; transition: border-color .2s; }
+.w2-addr:hover { border-color: var(--gold-2); }
+.w2-addr code { flex: 1; font: 500 11.5px/1.5 var(--mono); color: var(--muted); word-break: break-all; }
+.w2-addr em { font: 500 11px var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--yellow); flex: none; }
+.wcard2 .btn { height: 42px; font-size: 14px; }
+.w2-join { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 0 6px; }
+.w2-join span { font: 500 10px/1.35 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.w2-join svg { width: 100%; height: 12px; overflow: visible; }
+.w2-join path { fill: none; stroke: var(--gold); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+@media (max-width: 980px) {
+  .w2-row { grid-template-columns: 1fr; }
+  .w2-join { flex-direction: row; padding: 10px 0; gap: 12px; }
+  .w2-join svg { width: 12px; height: 34px; transform: rotate(90deg) scaleX(2.6); }
+  .w2-look { min-height: 0; }
+}

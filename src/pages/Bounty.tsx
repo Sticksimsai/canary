@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
@@ -23,20 +23,29 @@ export type Keeper = { address: string; share: number; fedTotal: number; everyMi
 
 export const Out = () => <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden><path d="M5 11l6-6M6 5h5v5" stroke="currentColor" strokeWidth="1.3" fill="none" /></svg>;
 
-function AddrCard({ label, note, address }: { label: string; note: string; address: string }) {
+function WalletCard({ n, role, tone, title, what, liveLabel, live, look, address }:
+  { n: string; role: string; tone: 'gold' | 'green' | 'plain'; title: string; what: string; liveLabel: string; live: React.ReactNode; look: string; address: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="qcard qaddr">
-      <span className="qk">{label}</span>
-      <p>{note}</p>
-      <code title={address}>{short(address, 6)}</code>
-      <div className="qlinks">
-        <button onClick={() => { navigator.clipboard?.writeText(address); setCopied(true); setTimeout(() => setCopied(false), 1400); }}>{copied ? 'Copied' : 'Copy'}</button>
-        <a href={solscan(address)} target="_blank" rel="noreferrer">Solscan <Out /></a>
-      </div>
+    <div className={`qcard wcard2 tone-${tone}`}>
+      <div className="w2-top"><span className="w2-n">{n}</span><span className="w2-role">{role}</span></div>
+      <h3>{title}</h3>
+      <p className="w2-what">{what}</p>
+      <div className="w2-live"><span>{liveLabel}</span><b>{live}</b></div>
+      <div className="w2-look"><span>On Solscan you should see</span>{look}</div>
+      <button className="w2-addr" title="Copy address" onClick={() => { navigator.clipboard?.writeText(address); setCopied(true); setTimeout(() => setCopied(false), 1400); }}>
+        <code>{address}</code><em>{copied ? 'Copied' : 'Copy'}</em>
+      </button>
+      <a className="btn full" href={solscan(address)} target="_blank" rel="noreferrer">Open on Solscan <Out /></a>
     </div>
   );
 }
+const Join = ({ label, back = false }: { label: string; back?: boolean }) => (
+  <div className={back ? 'w2-join back' : 'w2-join'} aria-hidden>
+    <span>{label}</span>
+    <svg viewBox="0 0 60 12" preserveAspectRatio="none"><path d="M0 6h60" /><path d={back ? 'M7 1L1 6l6 5' : 'M53 1l6 5-6 5'} /></svg>
+  </div>
+);
 
 /** The 15-minute fee cycle as a ring: an arc fills until the next run, a dot keeps orbiting. */
 export function CycleRing({ keeper, paused }: { keeper: Keeper | null; paused: boolean }) {
@@ -164,11 +173,24 @@ export default function Bounty() {
 
       {/* on-chain */}
       <Reveal>
-        <div className="qhead"><h2>See it <em>on-chain</em></h2><p>Nothing here needs trust. Open any of these on Solscan.</p></div>
-        <div className="qgrid3">
-          <AddrCard label="The Qubit" note="The wallet with no key. If it ever signs anything, quantum is here." address={state.tripwire} />
-          <AddrCard label="Bounty account" note="Where the USDC sits. Its balance is the bounty." address={state.tripwireAta} />
-          {keeper?.address && <AddrCard label="Keeper" note="Collects platform fees and feeds the Qubit each cycle." address={keeper.address} />}
+        <div className="qhead"><h2>See it <em>on-chain</em></h2><p>Three addresses make the Qubit work. Here is what each one is, what it is doing right now, and what to check when you open it.</p></div>
+        <div className="w2-row">
+          {keeper?.address && <>
+            <WalletCard n="1" role="Feeds the bounty" tone="plain" title="The keeper"
+              what={`An ordinary wallet run by Qpad's server. Every ${every} minutes it collects trading fees and sends ${share}% of them into the bounty.`}
+              liveLabel="Sent to the bounty so far" live={usd(keeper.fedTotal ?? 0, 2)}
+              look="USDC going out to the bounty account, one transfer per cycle." address={keeper.address} />
+            <Join label={`sends ${share}% of fees`} />
+          </>}
+          <WalletCard n="2" role="Holds the money" tone="gold" title="The bounty account"
+            what="Where the USDC actually sits. Its balance is the bounty figure shown across the site."
+            liveLabel="Balance right now" live={<>{usd(state.bountyUsdc, 2)} <small>USDC</small></>}
+            look="Deposits coming in, and never a single withdrawal." address={state.tripwireAta} />
+          <Join label="belongs to" back />
+          <WalletCard n="3" role="Owns it, has no key" tone="green" title="The Qubit"
+            what="The wallet the bounty belongs to. No key exists for it, so nobody can sign to move the money. If it ever signs, a quantum computer did it."
+            liveLabel="State" live={<><i className="pip" />{state.tripped ? 'Collapsed' : 'Coherent'}</>}
+            look="No transaction ever signed by this address." address={state.tripwire} />
         </div>
       </Reveal>
 
