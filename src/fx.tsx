@@ -1,179 +1,223 @@
-// Canary visual effects: quantum interference field, qubit orbitals, CRT boot, glitch text,
-// card spotlight, scroll reveal, count-up numbers and a pixel canary. All honour reduced motion.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+// Canary illustrations and motion: a hand-drawn caged canary, a 5-scene explainer film,
+// count-up numbers and scroll reveals. Lines "boil" slightly like hand-drawn animation.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/* ── pixel canary ─────────────────────────────────────────── */
-const CANARY = [
-  '................',
-  '.......YYYY.....',
-  '......YYYYYY....',
-  '......YYKYYYOO..',
-  '......YYYYYYO...',
-  '.......YYYYY....',
-  '....YYYYYYYY....',
-  '..YYYYYYYYYYY...',
-  '.YYYDDDDYYYYY...',
-  '.YYYYDDDDYYYY...',
-  '..YYYYYYYYYYY...',
-  '...YYYYYYYYY....',
-  '.....YYYYYY.....',
-  '......O..O......',
-  '.....OO.OO......',
-  '................',
-];
-const PX: Record<string, string> = { Y: '#ffd84a', D: '#d9a514', O: '#ff8a3d', K: '#04050a' };
-export function PixelCanary({ size = 32, className = '' }: { size?: number; className?: string }) {
+/* Shared SVG defs: a wobbly "pen" filter whose noise seed flips 3x a second. */
+export function InkDefs() {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden>
-      {CANARY.flatMap((row, y) => Array.from(row).map((c, x) => c === '.' ? null :
-        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={PX[c]} className={c === 'K' ? 'px-eye' : undefined} />))}
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
+      <defs>
+        <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="2" result="n">
+            <animate attributeName="seed" values="2;5;8" dur="0.45s" calcMode="discrete" repeatCount="indefinite" />
+          </feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" />
+        </filter>
+      </defs>
     </svg>
   );
 }
 
-/* ── quantum interference field (canvas) ─────────────────────
-   A dot grid lit by |ψ|² of two moving wave sources, plus the cursor as a third. */
-export function QuantumField({ className = '' }: { className?: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const cv = ref.current!;
-    const ctx = cv.getContext('2d')!;
-    const still = reducedMotion();
-    let w = 0, h = 0, raf = 0, t = 0, mx = -1e4, my = -1e4;
-    const GAP = 9;
-    const resize = () => {
-      const r = cv.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    const move = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; };
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h);
-      const s1x = w * (0.3 + 0.12 * Math.sin(t * 0.37)), s1y = h * (0.45 + 0.2 * Math.cos(t * 0.29));
-      const s2x = w * (0.72 + 0.1 * Math.cos(t * 0.31)), s2y = h * (0.5 + 0.22 * Math.sin(t * 0.41));
-      for (let y = GAP / 2; y < h; y += GAP) {
-        for (let x = GAP / 2; x < w; x += GAP) {
-          const d1 = Math.hypot(x - s1x, y - s1y), d2 = Math.hypot(x - s2x, y - s2y), d3 = Math.hypot(x - mx, y - my);
-          let psi = Math.cos(d1 * 0.06 - t * 2.2) + Math.cos(d2 * 0.06 - t * 2.2);
-          if (d3 < 220) psi += 1.4 * Math.cos(d3 * 0.09 - t * 3) * (1 - d3 / 220);
-          const p = (psi * psi) / 9; // probability density, 0..~1
-          const edge = Math.min(1, Math.min(x, w - x, y, h - y) / 80);
-          const a = Math.min(1, p) * 0.95 * edge;
-          if (a < 0.04) continue;
-          const hot = p > 0.55;
-          ctx.fillStyle = hot ? `rgba(255,216,74,${a})` : `rgba(120,200,255,${a * 0.7})`;
-          const sz = hot ? 2.4 : 1.6;
-          ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
-        }
-      }
-    };
-    const loop = () => { t += 0.016; draw(); raf = requestAnimationFrame(loop); };
-    resize();
-    window.addEventListener('resize', resize);
-    window.addEventListener('pointermove', move, { passive: true });
-    if (still) draw(); else loop();
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', move); };
-  }, []);
-  return <canvas ref={ref} className={`qfield ${className}`} aria-hidden />;
-}
-
-/* ── qubit orbitals around a pixel canary ─────────────────── */
-export function Orbitals({ size = 220, alarm = false }: { size?: number; alarm?: boolean }) {
+/* ── the canary ───────────────────────────────────────────── */
+export function Bird({ alarm = false }: { alarm?: boolean }) {
   return (
-    <div className={`orbitals ${alarm ? 'alarm' : ''}`} style={{ width: size, height: size }} aria-hidden>
-      {[0, 60, 120].map((r, i) => (
-        <div key={r} className="orbit" style={{ '--r': `${r}deg`, '--d': `${6 + i * 2.5}s` } as CSSProperties}>
-          <i className="electron" />
-        </div>
-      ))}
-      <div className="nucleus"><PixelCanary size={size * 0.36} className="breathe" /></div>
-    </div>
+    <g className={alarm ? 'bird alarm' : 'bird'}>
+      <path className="tail" d="M62 150 L36 172 L46 152 L32 152 Z" />
+      <ellipse className="body" cx="88" cy="140" rx="31" ry="24" />
+      <path className="belly" d="M70 150 Q88 166 108 150" />
+      <g className="head">
+        <circle className="body" cx="114" cy="112" r="17" />
+        {alarm
+          ? <path className="beak" d="M128 106 L146 100 L132 112 L146 124 L128 118 Z" />
+          : <path className="beak" d="M129 109 L144 115 L129 120 Z" />}
+        <g className="eye"><circle cx="119" cy="108" r="2.8" /></g>
+        <circle className="blush" cx="112" cy="118" r="3.4" />
+        <path className="crest" d="M106 96 Q104 86 112 90 Q113 82 118 92" />
+      </g>
+      <path className="wing" d="M68 134 Q88 120 106 138 Q86 154 68 134 Z" />
+      <path className="legs" d="M84 162 L82 177 M96 162 L98 177" />
+      {alarm && <text className="bang" x="140" y="88">!</text>}
+    </g>
   );
 }
 
-/* ── CRT boot screen, once per session ────────────────────── */
-const LINES = [
-  'CANARY QPU v1 · quantum tripwire launchpad',
-  '> deriving tripwire from public seed ...... OK',
-  '> searching for its private key ........... NONE',
-  '> pairing launches with USDC .............. OK',
-  '> locking liquidity forever ............... OK',
-];
-export function BootScreen() {
-  const [show, setShow] = useState(false);
-  const [n, setN] = useState(0);
-  const [closing, setClosing] = useState(false);
-  useEffect(() => {
-    let seen = false;
-    try { seen = sessionStorage.getItem('canary-booted') === '1'; sessionStorage.setItem('canary-booted', '1'); } catch { /* private mode */ }
-    if (!seen && !reducedMotion()) setShow(true);
-  }, []);
-  useEffect(() => {
-    if (!show) return;
-    const timers = LINES.map((_, i) => setTimeout(() => setN(i + 1), 380 + i * 240));
-    const end = setTimeout(() => setClosing(true), 380 + LINES.length * 240 + 650);
-    const skip = () => setClosing(true);
-    window.addEventListener('keydown', skip);
-    return () => { timers.forEach(clearTimeout); clearTimeout(end); window.removeEventListener('keydown', skip); };
-  }, [show]);
-  useEffect(() => { if (closing) { const t = setTimeout(() => setShow(false), 420); return () => clearTimeout(t); } }, [closing]);
-  if (!show) return null;
+export function CagedCanary({ alarm = false, size = 220 }: { alarm?: boolean; size?: number }) {
   return (
-    <div className="boot" onClick={() => setClosing(true)}>
-      <div className={closing ? 'crt-off boot-inner' : 'crt-on boot-inner'}>
-        <PixelCanary size={88} className="breathe" />
-        <div className="boot-title glow">CANARY</div>
-        <pre className="boot-log">
-          {LINES.slice(0, n).map((l, i) => {
-            const m = l.match(/(OK|NONE)$/);
-            return <div key={i} className="slide-in">{m ? l.slice(0, -m[0].length) : l}{m && <span className={m[0] === 'OK' ? 'ok' : 'none'}>{m[0]}</span>}</div>;
-          })}
-          {n >= LINES.length && <div className="slide-in cy">{'> state |ARMED⟩'}<span className="cursor" /></div>}
-        </pre>
-        <div className="boot-bar"><i style={{ width: `${(n / LINES.length) * 100}%` }} /></div>
-        <div className="boot-skip">click or press any key</div>
+    <svg viewBox="0 0 200 230" width={size} height={size * 1.15} className={alarm ? 'cage-svg alarm' : 'cage-svg'} aria-hidden>
+      <g filter="url(#ink)">
+        <path className="hook" d="M100 4 Q108 10 100 16 L100 26" />
+        <path className="cage" d="M30 200 L30 96 Q30 26 100 26 Q170 26 170 96 L170 200" />
+        {[48, 66, 84, 116, 134, 152].map((x) => (
+          <path key={x} className="bar" d={`M${x} 200 L${x} ${Math.round(96 - Math.sqrt(Math.max(0, 70 * 70 - (x - 100) ** 2)) + 0)}`} />
+        ))}
+        <path className="bar" d="M100 200 L100 26" />
+        <path className="cage" d="M30 96 L170 96" />
+        <rect className="base" x="20" y="198" width="160" height="16" rx="4" />
+        <path className="perch" d="M44 177 L156 177" />
+        <Bird alarm={alarm} />
+      </g>
+      {!alarm && <g className="notes"><text x="146" y="90">♪</text><text x="160" y="70">♫</text><text x="150" y="52">♪</text></g>}
+      {alarm && <g className="rings"><circle cx="100" cy="120" r="60" /><circle cx="100" cy="120" r="60" /></g>}
+    </svg>
+  );
+}
+
+/* ── explainer film ───────────────────────────────────────── */
+const D = (d: string, cls = 'ink', delay = 0) => <path className={`draw ${cls}`} d={d} pathLength={1} style={{ animationDelay: `${delay}ms` }} />;
+
+const SCENES: { title: string; caption: ReactNode; art: ReactNode }[] = [
+  {
+    title: 'Launch',
+    caption: <>Anyone can launch a coin in a minute. It trades against <b>USDC</b>, not SOL, so a crypto crash only hits one side.</>,
+    art: (
+      <>
+        <g className="pop" style={{ animationDelay: '100ms' }}>
+          <circle className="fill-yellow ink" cx="140" cy="135" r="62" />
+          <circle className="ink thin" cx="140" cy="135" r="48" />
+          <text className="coin-txt" x="140" y="146">$MEME</text>
+        </g>
+        {D('M215 135 C 250 110, 270 110, 300 128', 'ink dashed', 700)}
+        {D('M292 118 L304 129 L290 138', 'ink', 1200)}
+        <g className="pop" style={{ animationDelay: '1300ms' }}>
+          <path className="fill-paper ink" d="M318 92 L318 196 Q318 210 332 210 L408 210 Q422 210 422 196 L422 92" />
+          <path className="ink" d="M310 92 L430 92" />
+          <text className="label-txt" x="370" y="160">USDC</text>
+          <rect className="fill-green ink" x="334" y="176" width="72" height="12" rx="3" />
+        </g>
+        <text className="hand" x="370" y="250">paired with dollars</text>
+      </>
+    ),
+  },
+  {
+    title: 'Locked',
+    caption: <>Every coin has <b>no mint key</b> and its liquidity is <b>locked forever</b>. There's no key for a hacker, or a quantum computer, to steal.</>,
+    art: (
+      <>
+        {D('M70 135 a28 28 0 1 0 56 0 a28 28 0 1 0 -56 0', 'ink', 100)}
+        {D('M126 135 L210 135 M190 135 L190 152 M175 135 L175 148', 'ink', 500)}
+        {D('M60 80 L220 190', 'red thick', 1200)}
+        {D('M220 80 L60 190', 'red thick', 1450)}
+        <text className="hand" x="140" y="236">mint key: none</text>
+        <path className="shackle ink" d="M320 120 L320 92 Q320 58 360 58 Q400 58 400 92 L400 120" />
+        <rect className="fill-yellow ink" x="296" y="118" width="128" height="96" rx="10" />
+        <circle className="fill-ink" cx="360" cy="158" r="9" />
+        <path className="ink" d="M360 164 L360 186" />
+        <text className="hand" x="360" y="248">LP locked forever</text>
+      </>
+    ),
+  },
+  {
+    title: 'The canary',
+    caption: <>Our canary guards a <b>USDC bounty</b> in a wallet that <b>nobody has the key to</b>, not even us. Only a quantum computer could ever open it.</>,
+    art: (
+      <>
+        <g transform="translate(14 24) scale(1.02)"><g filter="url(#ink)">
+          <path className="ink" d="M30 200 L30 96 Q30 26 100 26 Q170 26 170 96 L170 200" />
+          <path className="ink thin" d="M65 200 L65 50 M100 200 L100 26 M135 200 L135 50" />
+          <rect className="fill-paper ink" x="20" y="198" width="160" height="14" rx="4" />
+          <path className="ink" d="M44 177 L156 177" />
+          <Bird />
+        </g></g>
+        {D('M222 140 L286 140', 'ink dashed', 600)}
+        <g className="pop" style={{ animationDelay: '900ms' }}>
+          <rect className="fill-paper ink" x="292" y="70" width="150" height="140" rx="12" />
+          <circle className="ink" cx="367" cy="140" r="34" />
+          <path className="ink" d="M367 112 L367 168 M339 140 L395 140" />
+        </g>
+        <text className="label-txt" x="367" y="240">$ bounty</text>
+        <text className="hand red-txt" x="367" y="56">no key exists</text>
+      </>
+    ),
+  },
+  {
+    title: 'Alarm',
+    caption: <>If that wallet ever moves, quantum attacks are real. The <b>alarm rings</b> and trading <b>pauses</b> so stolen coins can't be dumped.</>,
+    art: (
+      <>
+        <g className="pop">
+          <rect className="fill-ink" x="30" y="95" width="100" height="100" rx="8" />
+          {[0, 1, 2, 3].map((i) => <path key={i} className="ink" d={`M${44 + i * 24} 95 L${44 + i * 24} 81 M${44 + i * 24} 195 L${44 + i * 24} 209`} />)}
+          <text className="chip-txt" x="80" y="154">QPU</text>
+        </g>
+        {D('M140 145 L165 125 L160 152 L190 132 L182 162 L210 142', 'red thick', 500)}
+        <g className="vault-open" style={{ animationDelay: '1100ms' }}>
+          <rect className="fill-paper ink" x="222" y="95" width="100" height="100" rx="10" />
+          <circle className="ink" cx="272" cy="145" r="24" />
+        </g>
+        <g className="flash" style={{ animationDelay: '1500ms' }}>
+          <text className="alarm-txt" x="405" y="105">ALARM!</text>
+          <rect className="fill-red" x="388" y="125" width="12" height="38" rx="2" />
+          <rect className="fill-red" x="408" y="125" width="12" height="38" rx="2" />
+        </g>
+        <text className="hand sm" x="405" y="196">trading paused</text>
+        <text className="hand sm" x="82" y="240">quantum computer</text>
+        <text className="hand sm" x="272" y="240">bounty wallet</text>
+      </>
+    ),
+  },
+  {
+    title: 'Lifeboat',
+    caption: <>Holders save a <b>12-word secret phrase</b> today. If the alarm ever rings, that phrase proves the coins are yours, even if your wallet key was cracked.</>,
+    art: (
+      <>
+        <g className="bob">
+          <path className="fill-yellow ink" d="M110 160 L370 160 L340 205 L140 205 Z" />
+          <path className="ink" d="M240 160 L240 70" />
+          <path className="fill-paper ink" d="M244 74 L320 150 L244 150 Z" />
+          {[150, 185, 290, 325].map((x, i) => <circle key={x} className="fill-paper ink pop" style={{ animationDelay: `${400 + i * 150}ms` }} cx={x} cy="148" r="11" />)}
+        </g>
+        <path className="wave ink" d="M0 222 q20 -12 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" />
+        <g className="pop" style={{ animationDelay: '1300ms' }}>
+          <g transform="rotate(6 398 75)">
+            <rect className="fill-paper ink" x="350" y="40" width="96" height="70" rx="6" />
+            <text className="hand" x="398" y="70">12 words</text>
+            <text className="hand green-txt" x="398" y="96">✓ yours</text>
+          </g>
+        </g>
+      </>
+    ),
+  },
+];
+
+export function ExplainerFilm() {
+  const [i, setI] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const DUR = 6000;
+  useEffect(() => {
+    if (!playing) return;
+    const t = setTimeout(() => setI((n) => (n + 1) % SCENES.length), DUR);
+    return () => clearTimeout(t);
+  }, [i, playing]);
+  const s = SCENES[i];
+  return (
+    <div className="film sticker">
+      <div className="film-body">
+        <div>
+          <div className="film-stage" key={i}>
+            <svg viewBox="0 0 480 270" className="film-svg">{s.art}</svg>
+          </div>
+        </div>
+        <div className="film-side">
+          <div className="film-top">
+            <span className="film-tag">Scene {i + 1} of {SCENES.length}</span>
+            <button className="film-play" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause' : 'Play'}>{playing ? '❚❚ pause' : '▶ play'}</button>
+          </div>
+          <p className="film-caption" key={`c${i}`}>{s.caption}</p>
+          <div className="chapters">
+            {SCENES.map((sc, n) => (
+              <button key={sc.title} className={n === i ? 'on' : n < i ? 'done' : ''} onClick={() => setI(n)}>
+                <span className="ch-title">{n + 1}. {sc.title}</span>
+                <span className="bar"><i key={`${i}-${playing}`} className={n === i && playing ? 'run' : ''} style={{ animationDuration: `${DUR}ms` }} /></span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
-}
-
-/* ── per-letter power-on headline with RGB glitch ─────────── */
-export function BootText({ text, start = 0, step = 28 }: { text: string; start?: number; step?: number }) {
-  let i = 0;
-  return (
-    <span className="glitch" data-text={text} aria-label={text}>
-      {text.split(' ').map((word, w) => (
-        <span key={w} className="boot-word" aria-hidden>
-          {Array.from(word).map((ch) => <span key={i} className="boot-ch" style={{ animationDelay: `${start + i++ * step}ms` }}>{ch}</span>)}
-          {w < text.split(' ').length - 1 && <span className="boot-ch" style={{ animationDelay: `${start + i++ * step}ms` }}>{' '}</span>}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/* ── one listener: spotlight follows the cursor on any .card ─ */
-export function Spotlight() {
-  useEffect(() => {
-    if (reducedMotion()) return;
-    let last: HTMLElement | null = null;
-    const on = (e: PointerEvent) => {
-      const card = (e.target as Element | null)?.closest?.('.card') as HTMLElement | null;
-      if (last && last !== card) last.classList.remove('lit');
-      last = card;
-      if (!card) return;
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--sx', `${e.clientX - r.left}px`);
-      card.style.setProperty('--sy', `${e.clientY - r.top}px`);
-      card.classList.add('lit');
-    };
-    window.addEventListener('pointermove', on, { passive: true });
-    return () => window.removeEventListener('pointermove', on);
-  }, []);
-  return null;
 }
 
 /* ── reveal on scroll ─────────────────────────────────────── */
@@ -201,8 +245,7 @@ export function CountUp({ value, decimals = 2, prefix = '$' }: { value: number; 
     let raf = 0;
     const step = (now: number) => {
       const k = Math.min(1, (now - start) / dur);
-      const e = 1 - Math.pow(1 - k, 3);
-      setShown(a + (value - a) * e);
+      setShown(a + (value - a) * (1 - Math.pow(1 - k, 3)));
       if (k < 1) raf = requestAnimationFrame(step); else from.current = value;
     };
     raf = requestAnimationFrame(step);
@@ -211,20 +254,11 @@ export function CountUp({ value, decimals = 2, prefix = '$' }: { value: number; 
   return <>{prefix}{shown.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</>;
 }
 
-/* ── scrambling text: decodes like a measurement collapsing ─ */
-const GLYPHS = '01|⟩⟨ψΦ#%&*+=<>';
-export function Collapse({ text, className = '' }: { text: string; className?: string }) {
-  const [out, setOut] = useState(text);
-  useEffect(() => {
-    if (reducedMotion()) { setOut(text); return; }
-    let frame = 0;
-    const total = 18;
-    const id = setInterval(() => {
-      frame++;
-      setOut(Array.from(text).map((c, i) => (c === ' ' || i < (frame / total) * text.length) ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0]).join(''));
-      if (frame >= total) { clearInterval(id); setOut(text); }
-    }, 40);
-    return () => clearInterval(id);
-  }, [text]);
-  return <span className={className}>{out}</span>;
+/* small logo mark */
+export function Mark({ size = 34 }: { size?: number }) {
+  return (
+    <svg viewBox="26 80 124 104" width={size} height={size * 0.84} aria-hidden className="mark">
+      <g filter="url(#ink)"><Bird /></g>
+    </svg>
+  );
 }

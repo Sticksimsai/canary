@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
-import { api, signAndSend, usd, solscan, ago } from '../api';
+import { api, signAndSend, solscan, ago } from '../api';
 import { useCanary } from '../main';
-import { QuantumField, Orbitals, CountUp, BootText } from '../fx';
+import { CagedCanary, CountUp } from '../fx';
 
-const VERIFY = (seed: string) => `// node verify.mjs  (npm i @noble/curves @noble/hashes bs58)
+const VERIFY = (seed: string) => `// node verify.mjs   (npm i @noble/curves @noble/hashes bs58)
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha512 } from '@noble/hashes/sha2.js';
 import bs58 from 'bs58';
@@ -30,69 +31,63 @@ export default function Bounty() {
     setBusy(true); setMsg('');
     try {
       const b = await api('/api/bounty/fund/build', { owner: publicKey.toBase58(), amount });
-      const r = await signAndSend(b.tx, signTransaction, { kind: 'fund' });
-      setMsg('Thanks. Bounty topped up · ' + r.signature.slice(0, 10) + '…'); setAmount(''); refresh();
+      await signAndSend(b.tx, signTransaction, { kind: 'fund' });
+      setMsg('Thank you! The bounty just got bigger.'); setAmount(''); refresh();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
   if (!state) return <p className="muted">Loading…</p>;
 
   return (
     <div className="narrow wide">
-      <h1><BootText text="The quantum tripwire" /></h1>
-      <div className="bounty-panel card">
-        <QuantumField />
-        <Orbitals size={190} alarm={state.tripped} />
+      <h1>Meet the canary</h1>
+      <p className="hand-note" style={{ marginTop: 6 }}>miners took canaries underground. if the bird stopped singing, everyone got out.</p>
+
+      <div className="canary-panel sticker">
+        <CagedCanary alarm={state.tripped} size={200} />
         <div>
-          <div className="label">Bounty · USDC</div>
-          <div className="bounty-num big"><CountUp value={state.bountyUsdc} /></div>
-          <div className="muted small">checked {state.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'} · private key: none</div>
-          <span className={state.tripped ? 'ket bad big' : 'ket ok big'}>|ψ⟩ = |{state.tripped ? 'TRIPPED' : 'ARMED'}⟩</span>
+          <div className="bounty"><CountUp value={state.bountyUsdc} /> <small>USDC</small></div>
+          <div className={state.tripped ? 'state bad' : 'state'}>{state.tripped ? '🚨 Alarm: the bounty moved' : '♪ Singing: the bounty hasn’t moved'}</div>
+          <p className="small muted" style={{ marginTop: 10 }}>Checked {state.bountyUpdatedAt ? ago(state.bountyUpdatedAt) : '…'}</p>
+          {state.tripped && state.trippedBy && <p>It moved in <a href={solscan(state.trippedBy, 'tx')} target="_blank" rel="noreferrer">this transaction</a>. <Link to="/lifeboat">Go to the lifeboat →</Link></p>}
         </div>
       </div>
-      {state.tripped && state.trippedBy && (
-        <div className="tripped-box">Tripped by <a href={solscan(state.trippedBy, 'tx')} target="_blank" rel="noreferrer">this transaction</a>.</div>
-      )}
 
-      <h3>Tripwire address</h3>
-      <div className="addr card">
+      <h3>The idea in one minute</h3>
+      <ol className="flow">
+        <li><b>A wallet nobody can open.</b> Normally a wallet starts with a secret key. We made this one backwards, from a public phrase, so no secret key exists. Not for us, not for anyone.</li>
+        <li><b>Only a quantum computer could open it.</b> Working out a wallet's secret key from its address is exactly the job a powerful quantum computer is expected to do one day.</li>
+        <li><b>So it's an alarm.</b> We put USDC in it as a bounty. If that money ever moves, someone has broken crypto keys, and it's public proof.</li>
+        <li><b>When it rings, Canary protects holders.</b> Launches and trading pause, and holders use their <Link to="/lifeboat">lifeboat phrase</Link> to prove what's theirs.</li>
+      </ol>
+
+      <h3>The bounty wallet</h3>
+      <div className="addr sticker">
         <a href={solscan(state.tripwire)} target="_blank" rel="noreferrer">{state.tripwire}</a>
         <button className="link" onClick={() => navigator.clipboard.writeText(state.tripwire)}>copy</button>
       </div>
-      <p className="small muted">USDC account: <a className="mono" href={solscan(state.tripwireAta)} target="_blank" rel="noreferrer">{state.tripwireAta}</a></p>
 
-      <h3>Why nobody can spend it</h3>
-      <p>A Solana address is an Ed25519 public key. Normally someone picks a secret number first and the address comes from it.
-        This one was made the other way round: we hashed a public phrase until the result landed on the curve, then used that point as the address.
-        No secret number was ever chosen, so nobody, including us, can sign for it.</p>
-      <p>Finding that secret number from the address is the problem a large quantum computer is expected to solve (Shor's algorithm).
-        So the only way this USDC ever moves is if someone breaks Ed25519. If it does, that's on-chain proof that quantum attacks are real.</p>
-
-      <h3>What happens if it moves</h3>
-      <ol className="flow">
-        <li>Our watcher checks every transaction touching the tripwire. Any transaction <i>signed</i> by the tripwire key trips the alarm. Deposits and fee feeds never need its signature, so they can't trip it.</li>
-        <li>The circuit breaker switches on: launching and trading on Canary are paused, so stolen coins can't be dumped into USDC liquidity through us.</li>
-        <li>The lifeboat opens: holders prove ownership by revealing the secret phrase behind their ticket, not with a wallet signature that could have been forged.</li>
-      </ol>
-
-      <h3>Verify it yourself</h3>
-      <p className="small muted">Seed phrase <span className="mono">"{state.tripwireSeed}"</span> + counter. This script should print counter {state.tripwireCounter} and the address above.</p>
-      <pre className="code notch">{VERIFY(state.tripwireSeed)}</pre>
-
-      <h3>Grow the bounty</h3>
-      <p className="small muted">Part of the platform's trading fees go here automatically. Anyone can add more. The bigger it is, the more likely the first quantum attacker sets off the alarm instead of stealing quietly.</p>
+      <h3>Make the bounty bigger</h3>
+      <p className="muted small">Part of every trading fee goes here. Anyone can add more. A bigger bounty makes it more likely the first quantum attacker rings the alarm instead of stealing quietly.</p>
       <div className="row">
-        <input className="amount small-input" inputMode="decimal" placeholder="USDC" value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
-        <button className="btn primary" disabled={busy || !amount || state.tripped} onClick={fund}>{busy ? 'Confirm…' : 'Add to bounty'}</button>
+        <input className="small-input" inputMode="decimal" placeholder="USDC" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
+        <button className="btn primary" disabled={busy || !amount || state.tripped} onClick={fund}>{busy ? 'Confirm in wallet…' : 'Add to bounty'}</button>
       </div>
-      {msg && <p className="small msg">{msg}</p>}
+      {msg && <p className="small msg" style={{ marginTop: 8 }}>{msg}</p>}
 
-      <h3>Honest limits</h3>
-      <ul className="small muted">
-        <li>It relies on a quantum attacker spending the tripwire before, or while, attacking anything else. A bigger bounty makes that more likely, not certain.</li>
-        <li>The circuit breaker pauses trading through Canary. It can't freeze coins in other apps, and it can't stop Ed25519 being broken elsewhere.</li>
-        <li>Lifeboat payouts and an on-chain breaker come with the Canary program (phase 2). Register tickets now so your proof is timestamped before anything happens.</li>
-      </ul>
+      <details className="sticker">
+        <summary>Check it yourself (for developers)</summary>
+        <p className="small muted" style={{ marginTop: 10 }}>The address comes from hashing <span className="mono">"{state.tripwireSeed}"</span> plus a counter until it lands on the Ed25519 curve. This script prints counter {state.tripwireCounter} and the address above. Our server raises the alarm if any transaction is <i>signed</i> by this address; deposits never need its signature.</p>
+        <pre className="code">{VERIFY(state.tripwireSeed)}</pre>
+      </details>
+
+      <details className="sticker">
+        <summary>What the canary can't do</summary>
+        <ul className="small" style={{ marginTop: 10, paddingLeft: 18 }}>
+          <li>It relies on the first quantum attacker taking the bounty before, or while, attacking anything else. A bigger bounty makes that more likely, not certain.</li>
+          <li>The pause covers trading through Canary. It can't freeze coins in other apps.</li>
+          <li>Lifeboat payouts and an on-chain pause switch come in phase 2. Saving your phrase now means your proof is dated before anything happens.</li>
+        </ul>
+      </details>
     </div>
   );
 }

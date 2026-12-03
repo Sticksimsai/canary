@@ -4,8 +4,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, Coin, signAndSend, usd, short, solscan } from '../api';
 import { useCanary } from '../main';
-import { Blocks } from './Home';
-import { Collapse } from '../fx';
+import { Progress } from './Home';
 
 export default function CoinPage() {
   const { mint = '' } = useParams();
@@ -27,8 +26,8 @@ export default function CoinPage() {
     setBusy(true); setMsg('');
     try {
       const b = await api('/api/swap/build', { owner: publicKey.toBase58(), mint, side, amount });
-      const r = await signAndSend(b.tx, signTransaction, { kind: 'swap', mint });
-      setMsg(`Done · ${short(r.signature, 6)}`);
+      await signAndSend(b.tx, signTransaction, { kind: 'swap', mint });
+      setMsg(side === 'buy' ? `Bought about ${Math.round(b.expectedOut).toLocaleString()} $${coin?.symbol}` : `Sold for about ${usd(b.expectedOut, 2)}`);
       setAmount(''); load();
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
@@ -36,56 +35,58 @@ export default function CoinPage() {
   if (err) return <p className="muted">{err}. <Link to="/">Back to coins</Link></p>;
   if (!coin) return <p className="muted">Loading…</p>;
   const pct = Math.round((coin.migrated ? 1 : coin.progress || 0) * 100);
-  const presets = side === 'buy' ? ['5', '25', '100', '500'] : [];
 
   return (
     <div className="coin-layout">
       <section>
         <div className="coin-head">
-          <div className="thumb"><img src={coin.image} alt="" /></div>
+          <img src={coin.image} alt="" />
           <div>
-            <h1><Collapse text={coin.name} /> <span className="tick">${coin.symbol}</span></h1>
-            <div className="muted small mono">
-              <a href={solscan(coin.mint, 'token')} target="_blank" rel="noreferrer">{short(coin.mint, 6)}</a>
-              {' · '}<button className="link" onClick={() => navigator.clipboard.writeText(coin.mint)}>copy</button>
-              {' · '}by <a href={solscan(coin.creator)} target="_blank" rel="noreferrer">{short(coin.creator)}</a>
+            <h1>{coin.name} <span className="tk">${coin.symbol}</span></h1>
+            <div className="small muted">
+              <a className="mono" href={solscan(coin.mint, 'token')} target="_blank" rel="noreferrer">{short(coin.mint, 6)}</a>
+              {' · '}<button className="link" onClick={() => navigator.clipboard.writeText(coin.mint)}>copy address</button>
+              {' · '}created by <a className="mono" href={solscan(coin.creator)} target="_blank" rel="noreferrer">{short(coin.creator)}</a>
               {coin.twitter && <> · <a href={coin.twitter} target="_blank" rel="noreferrer">X</a></>}
             </div>
           </div>
         </div>
-        {coin.description && <p className="desc">{coin.description}</p>}
+        {coin.description && <p>{coin.description}</p>}
         <div className="stats">
-          <div className="stat card"><span>Market cap</span><b>{usd(coin.marketCap)}</b></div>
-          <div className="stat card"><span>Price</span><b className="mono">${(coin.price || 0).toPrecision(4)}</b></div>
-          <div className="stat card"><span>Raised</span><b>{usd(coin.raised)}</b></div>
-          <div className="stat card"><span>Volume</span><b>{usd(coin.volume)}</b></div>
+          <div className="stat sticker"><span>Market cap</span><b>{usd(coin.marketCap)}</b></div>
+          <div className="stat sticker"><span>Price</span><b>${(coin.price || 0).toPrecision(3)}</b></div>
+          <div className="stat sticker"><span>USDC in pool</span><b>{usd(coin.raised)}</b></div>
+          <div className="stat sticker"><span>Volume</span><b>{usd(coin.volume)}</b></div>
         </div>
-        <div className="curve card">
-          <div className="row between small"><span>Bonding curve</span><span>{pct}%{coin.migrated ? ' · graduated to Meteora' : ' to graduation ($40K MC)'}</span></div>
-          <Blocks value={pct / 100} n={32} big />
+        <div className="curve sticker">
+          <div className="row between small" style={{ marginBottom: 8 }}>
+            <b>{coin.migrated ? 'Graduated to Meteora 🎓' : `${pct}% of the way to graduation`}</b>
+            <span className="muted">{coin.migrated ? 'liquidity locked forever' : 'graduates at $40K market cap'}</span>
+          </div>
+          <Progress value={pct / 100} big />
         </div>
-        <div className="chart card">
-          <iframe title="chart" src={`https://dexscreener.com/solana/${coin.pool}?embed=1&theme=dark&info=0&trades=0`} />
+        <div className="chart sticker">
+          <iframe title="chart" src={`https://dexscreener.com/solana/${coin.pool}?embed=1&theme=light&info=0&trades=0`} />
         </div>
-        <div className="badge-box card">
-          <h3>Quantum badge ■ verified on-chain</h3>
+        <div className="safety sticker">
+          <h3>Safety checks, all built in</h3>
           <ul className="checks">
-            <li className="yes">Mint authority revoked: no key can ever print more supply</li>
-            <li className="yes">Metadata immutable</li>
-            <li className="yes">Paired with USDC, not SOL</li>
-            <li className="yes">Graduated liquidity 100% permanently locked</li>
-            <li className="yes">Covered by the platform tripwire and circuit breaker</li>
+            <li>No mint key: nobody can create more ${coin.symbol}</li>
+            <li>Name and image can't be changed</li>
+            <li>Trades against USDC, not SOL</li>
+            <li>Pool liquidity locked forever after graduation</li>
+            <li>Watched by <Link to="/canary">the canary</Link></li>
           </ul>
         </div>
       </section>
 
-      <aside className="trade card">
+      <aside className="trade sticker">
         {state?.tripped ? (
-          <div className="tripped-box">Circuit breaker on. Trading is paused. <Link to="/lifeboat">Go to the lifeboat</Link>.</div>
+          <div className="tripped-box">The alarm has gone off, so trading is paused. <Link to="/lifeboat">Go to the lifeboat →</Link></div>
         ) : coin.migrated ? (
           <div>
-            <p>This coin graduated. Trade it on Meteora or Jupiter.</p>
-            <a className="btn primary full" href={`https://jup.ag/swap/USDC-${coin.mint}`} target="_blank" rel="noreferrer">Open on Jupiter</a>
+            <p>This coin graduated and now trades on Meteora.</p>
+            <a className="btn primary full" href={`https://jup.ag/swap/USDC-${coin.mint}`} target="_blank" rel="noreferrer">Trade on Jupiter →</a>
           </div>
         ) : (
           <>
@@ -93,16 +94,15 @@ export default function CoinPage() {
               <button className={side === 'buy' ? 'on buy' : ''} onClick={() => setSide('buy')}>Buy</button>
               <button className={side === 'sell' ? 'on sell' : ''} onClick={() => setSide('sell')}>Sell</button>
             </div>
-            <label className="small muted">{side === 'buy' ? 'Amount (USDC)' : `Amount ($${coin.symbol})`}</label>
-            <input className="amount" inputMode="decimal" placeholder="0.00" value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
-            <div className="row presets">{presets.map((p) => <button key={p} onClick={() => setAmount(p)}>${p}</button>)}</div>
+            <label className="small" style={{ fontWeight: 600 }}>{side === 'buy' ? 'You pay (USDC)' : `You sell ($${coin.symbol})`}</label>
+            <input className="amount" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />
+            {side === 'buy' && <div className="row presets">{['5', '25', '100', '500'].map((p) => <button key={p} onClick={() => setAmount(p)}>${p}</button>)}</div>}
             <button className={`btn full ${side === 'buy' ? 'primary' : 'danger'}`} disabled={busy || !amount} onClick={trade}>
-              {busy ? 'Confirm in wallet…' : publicKey ? `${side === 'buy' ? 'Buy' : 'Sell'} $${coin.symbol}` : 'Connect wallet'}
+              {busy ? 'Confirm in your wallet…' : !publicKey ? 'Connect wallet' : side === 'buy' ? `Buy $${coin.symbol}` : `Sell $${coin.symbol}`}
             </button>
-            {msg && <p className="small msg">{msg}</p>}
-            <p className="small muted">1% fee: half to the creator, half to the platform. Part of the platform share feeds the bounty.</p>
-            <Link to="/lifeboat" className="small">Got a lifeboat ticket yet? →</Link>
+            {msg && <p className={msg.startsWith('Bought') || msg.startsWith('Sold') ? 'small ok-text' : 'small msg'} style={{ marginTop: 10 }}>{msg}</p>}
+            <p className="small muted" style={{ marginTop: 12 }}>1% fee per trade: half to the creator, half to Canary (part of which grows the bounty).</p>
+            <p className="small"><Link to="/lifeboat">Saved your lifeboat phrase yet?</Link></p>
           </>
         )}
       </aside>

@@ -2,16 +2,33 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, Coin, usd, ago } from '../api';
 import { useCanary } from '../main';
-import { QuantumField, Orbitals, BootText, CountUp, Reveal, Collapse } from '../fx';
+import { CagedCanary, ExplainerFilm, CountUp, Reveal } from '../fx';
 
-export function Blocks({ value, n = 20, big = false }: { value: number; n?: number; big?: boolean }) {
-  const on = Math.round(Math.max(0, Math.min(1, value)) * n);
+export function Progress({ value, big = false }: { value: number; big?: boolean }) {
+  const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
+  return <div className={big ? 'prog big' : 'prog'}><i style={{ width: `${pct}%` }} /></div>;
+}
+
+export function AlarmCard({ compact = false }: { compact?: boolean }) {
+  const { state } = useCanary();
+  const tripped = !!state?.tripped;
   return (
-    <div className={big ? 'blocks big' : 'blocks'}>
-      {Array.from({ length: n }, (_, i) => <i key={i} className={i < on ? (i === on - 1 && on < n ? 'on edge' : 'on') : ''} />)}
-    </div>
+    <Link to="/canary" className="alarm-card sticker tilt" style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
+      <span className="tag">LIVE QUANTUM ALARM</span>
+      <CagedCanary alarm={tripped} size={compact ? 150 : 190} />
+      <div className="bounty"><CountUp value={state?.bountyUsdc ?? 0} /> <small>USDC bounty</small></div>
+      <div className={tripped ? 'state bad' : 'state'}>{tripped ? '🚨 Alarm: quantum attack detected' : '♪ Singing: all clear'}</div>
+      {!compact && <div className="cap">Held in a wallet nobody has the key to. If it ever moves, we all know.</div>}
+    </Link>
   );
 }
+
+const PROMISES = [
+  ['💵', 'Paired with USDC', 'Coins trade against dollars, not SOL. A market crash only hits one side.'],
+  ['🔑', 'No mint key', 'Nobody can print more of your coin. Ever. There is no key to steal.'],
+  ['🔒', 'Liquidity locked forever', 'When a coin graduates, its pool is locked permanently. No rugs.'],
+  ['🐤', 'Watched by the canary', 'If quantum computers ever break crypto keys, trading pauses here first.'],
+];
 
 export default function Home() {
   const { state } = useCanary();
@@ -25,64 +42,69 @@ export default function Home() {
 
   return (
     <>
-      <section className="hero card">
-        <QuantumField />
+      <section className="hero">
         <div>
-          <div className="kicker"><i className="led" style={{ color: 'var(--cyan)' }} /> post-quantum launchpad · solana</div>
-          <h1><BootText text="Coins a quantum computer" /><br /><em><BootText text="can't rug." start={700} /></em></h1>
-          <p className="lede">Every coin pairs with USDC, has no mint key and permanently locked liquidity.
-            A wallet nobody owns guards the platform. If it ever moves, quantum is real and the alarm goes off.</p>
+          <span className="eyebrow">the canary in the crypto coal mine</span>
+          <h1>Launch memecoins that a <span className="squiggle">quantum computer<svg viewBox="0 0 300 16" preserveAspectRatio="none"><path pathLength={1} d="M2 10 Q 20 2 40 9 T 80 9 T 120 9 T 160 9 T 200 9 T 240 9 T 298 8" /></svg></span> can't rug.</h1>
+          <p className="lede">Quantum computers may one day crack crypto wallets. Canary coins are built so there's nothing to crack,
+            and a live alarm tells everyone the moment it happens.</p>
           <div className="row">
-            <Link to="/launch" className="btn primary">Launch a coin</Link>
-            <Link to="/bounty" className="btn">See the tripwire</Link>
+            <Link to="/launch" className="btn primary">Launch a coin →</Link>
+            <a href="#how" className="btn">Watch how it works</a>
           </div>
         </div>
-        <Link to="/bounty" className="bounty-card card">
-          <Orbitals size={170} alarm={state?.tripped} />
-          <div className="label">Quantum bounty · USDC</div>
-          <div className="bounty-num"><CountUp value={state?.bountyUsdc ?? 0} /></div>
-          <div className="muted small">held by an address with no private key</div>
-          <span className={state?.tripped ? 'ket bad' : 'ket ok'}>|ψ⟩ = |{state?.tripped ? 'TRIPPED' : 'ARMED'}⟩</span>
-        </Link>
+        <AlarmCard />
       </section>
 
-      <section className="steps">
-        {[
-          ['01', 'Tripwire', 'An address made from public random numbers. Nobody has its key. It holds a growing USDC bounty.', '⟨ψ|'],
-          ['02', 'Circuit breaker', 'If the tripwire is ever signed for, the alarm trips and trading on every Canary coin pauses.', '⊘'],
-          ['03', 'Lifeboat', 'Register a secret phrase now. Only its hash goes on-chain, and hashes stay quantum-safe.', '⛵'],
-        ].map(([n, t, d, ico], i) => (
-          <Reveal key={n} delay={i * 90}>
-            <div className="step card lift"><span className="ico">{ico}</span><span className="num-badge">{n}</span><b>{t}</b><p>{d}</p></div>
-          </Reveal>
-        ))}
-      </section>
-
-      <div className="list-head">
-        <h2><Collapse text="Live coins" /></h2>
-        <input className="search" placeholder="search name, ticker or mint" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div id="how" className="section-head">
+        <div><h2>How it works</h2><p>Five short scenes. Tap any step to jump.</p></div>
       </div>
-      {coins === null && <p className="muted">measuring…</p>}
+      <ExplainerFilm />
+
+      <div className="section-head"><div><h2>Every coin, by default</h2><p>No settings to get wrong.</p></div></div>
+      <div className="promise">
+        {PROMISES.map(([ic, t, d], i) => (
+          <Reveal key={t} delay={i * 80}><div className="sticker tilt"><span className="ic">{ic}</span><b>{t}</b><p>{d}</p></div></Reveal>
+        ))}
+      </div>
+
+      <div className="section-head">
+        <div><h2>Coins</h2><p>Newest first. Prices in USDC.</p></div>
+        <input className="search" placeholder="Search name or ticker" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {coins === null && <p className="muted">Loading coins…</p>}
       {coins && !shown.length && (
-        <div className="empty card">
-          <Orbitals size={120} />
-          {state?.configKey ? <>No coins yet. <Link to="/launch">Be the first to launch.</Link></> : <>Launches open shortly.</>}
+        <div className="empty sticker">
+          <CagedCanary size={110} />
+          <p>{q ? 'No coins match that search.' : state?.configKey ? 'No coins yet. The canary is waiting for the first one.' : 'Launches open very soon.'}</p>
+          {state?.configKey && !q && <Link to="/launch" className="btn primary">Launch the first coin</Link>}
         </div>
       )}
       <div className="grid">
         {shown.map((c, i) => (
           <Reveal key={c.mint} delay={Math.min(i, 8) * 50}>
-            <Link to={`/coin/${c.mint}`} className="coin-card card lift">
-              <div className="thumb"><img src={c.image} alt="" loading="lazy" /></div>
-              <div className="coin-body">
-                <div className="coin-title">{c.name} <span className="tick">${c.symbol}</span></div>
-                <div className="muted small">{ago(c.createdAt)}</div>
-                <div className="mc">MC {usd(c.marketCap)}</div>
-                <Blocks value={c.migrated ? 1 : c.progress || 0} />
-                <div className="badges"><span>USDC</span><span>no mint key</span><span>LP locked</span>{c.migrated && <span className="grad">graduated</span>}</div>
+            <Link to={`/coin/${c.mint}`} className="coin-card sticker tilt">
+              <div className="coin-img">
+                <img src={c.image} alt="" loading="lazy" />
+                <span className={c.migrated ? 'chip grad' : 'chip'}>{c.migrated ? 'graduated' : ago(c.createdAt)}</span>
               </div>
+              <div className="coin-name">{c.name} <span>${c.symbol}</span></div>
+              <div className="coin-meta"><span>Market cap <b>{usd(c.marketCap)}</b></span><span>{Math.round((c.migrated ? 1 : c.progress || 0) * 100)}%</span></div>
+              <Progress value={c.migrated ? 1 : c.progress || 0} />
             </Link>
           </Reveal>
+        ))}
+      </div>
+
+      <div className="section-head"><div><h2>Questions</h2></div></div>
+      <div className="faq">
+        {[
+          ['Is this real quantum protection?', 'It protects the parts we control: no mint keys, locked liquidity, and USDC pairs. Your own wallet still uses normal Solana keys. The canary is an early warning, not a force field.'],
+          ['Who controls the bounty wallet?', 'Nobody. Its address was generated from a public phrase, so no private key was ever created. Anyone can check this on the canary page.'],
+          ['What happens if the alarm rings?', 'Launching and trading on Canary pause, so stolen coins can’t be dumped into USDC here. Holders then use their lifeboat phrase to prove what’s theirs.'],
+          ['What does it cost?', 'Launching is free apart from Solana network fees. Each trade has a 1% fee: half to the coin’s creator, half to the platform, which feeds part of it to the bounty.'],
+        ].map(([qq, a]) => (
+          <details key={qq} className="sticker"><summary>{qq}</summary><p>{a}</p></details>
         ))}
       </div>
     </>

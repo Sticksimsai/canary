@@ -4,9 +4,23 @@ import { useWalletModal } from '@solana/wallet-adapter-react-ui';
 import { api, signAndSend, solscan, ago } from '../api';
 import { newPhrase, commitmentFor, isValidPhrase } from '../lifeboat';
 import { useCanary } from '../main';
-import { BootText } from '../fx';
 
 type Ticket = { wallet: string; commitment: string; tx: string; at: number };
+
+function Boat() {
+  return (
+    <svg viewBox="80 40 320 190" width="170" aria-hidden className="film-svg" style={{ height: 'auto' }}>
+      <g filter="url(#ink)">
+        <g className="bob">
+          <path className="fill-yellow ink" d="M110 160 L370 160 L340 205 L140 205 Z" />
+          <path className="ink" d="M240 160 L240 70" />
+          <path className="fill-paper ink" d="M244 74 L320 150 L244 150 Z" />
+        </g>
+        <path className="wave ink" d="M60 222 q20 -12 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" />
+      </g>
+    </svg>
+  );
+}
 
 export default function Lifeboat() {
   const { state } = useCanary();
@@ -29,7 +43,7 @@ export default function Lifeboat() {
       const commitment = commitmentFor(wallet, phrase);
       const b = await api('/api/lifeboat/build', { owner: wallet, commitment });
       const r = await signAndSend(b.tx, signTransaction, { kind: 'lifeboat', owner: wallet, commitment });
-      setMsg('Ticket registered on-chain.');
+      setMsg('Done! Your seat on the lifeboat is saved.');
       setTickets([...tickets, { wallet, commitment, tx: r.signature, at: Date.now() }]);
       setPhrase(''); setSaved(false);
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
@@ -40,53 +54,57 @@ export default function Lifeboat() {
 
   return (
     <div className="narrow wide">
-      <h1><BootText text="Lifeboat" /></h1>
-      {state?.tripped
-        ? <div className="tripped-box">The alarm has tripped. Keep your phrase safe and offline. Claims open through the Canary program; never type your phrase into any other site.</div>
-        : <p className="lede">If a quantum computer ever breaks Solana wallets, a wallet signature stops proving anything. Your lifeboat ticket still does.</p>}
-
-      <ol className="flow">
-        <li>We generate a 12-word secret phrase in your browser. It never leaves your device.</li>
-        <li>Your wallet signs a tiny on-chain note containing only a SHA-256 hash of your wallet address plus that phrase.</li>
-        <li>If the tripwire fires, you prove you're the real owner by revealing the phrase. Hashes like this aren't known to be breakable by quantum computers, so an attacker who cracked your wallet still can't produce it.</li>
-      </ol>
-      <p className="small muted">The ticket is a timestamped proof registered before any attack. Registering costs only the network fee. It's separate from your wallet's seed phrase: don't reuse either.</p>
-
-      {!wallet ? (
-        <button className="btn primary" onClick={() => setVisible(true)}>Connect wallet</button>
-      ) : (
-        <div className="form">
-          {!phrase ? (
-            <button className="btn primary" onClick={() => setPhrase(newPhrase())}>Generate my secret phrase</button>
-          ) : (
-            <>
-              <div className="phrase card">{phrase.split(' ').map((w, i) => <span key={i}><i>{i + 1}</i>{w}</span>)}</div>
-              <div className="row">
-                <button className="btn" onClick={() => navigator.clipboard.writeText(phrase)}>Copy</button>
-                <button className="btn" onClick={() => setPhrase(newPhrase())}>New phrase</button>
-              </div>
-              <label className="check"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-                I've written this down offline. If I lose it, my lifeboat ticket is useless.</label>
-              <button className="btn primary full" disabled={!saved || busy} onClick={register}>{busy ? 'Confirm in wallet…' : 'Register lifeboat ticket'}</button>
-            </>
-          )}
-          {msg && <p className="small msg">{msg}</p>}
+      <div className="page-title">
+        <Boat />
+        <div>
+          <h1>The lifeboat</h1>
+          <p>Save a seat now, in case you ever need it.</p>
         </div>
-      )}
+      </div>
+      {state?.tripped && <div className="tripped-box">The alarm has gone off. Keep your phrase safe and offline, and never type it into any other site.</div>}
+
+      <h3>Why you'd want one</h3>
+      <ol className="flow">
+        <li>If quantum computers ever crack crypto wallets, an attacker could sign as you. <b>Your wallet alone stops proving the coins are yours.</b></li>
+        <li>So today you make a <b>12-word secret phrase</b>, separate from your wallet. Only a scrambled fingerprint of it goes on-chain.</li>
+        <li>Quantum computers can't unscramble that fingerprint. If the alarm rings, <b>revealing the phrase proves you're the real owner</b>.</li>
+      </ol>
+
+      <div className="sticker" style={{ padding: 20, marginTop: 10 }}>
+        {!wallet ? (
+          <div className="row between"><span>Connect your wallet to save a seat.</span><button className="btn primary" onClick={() => setVisible(true)}>Connect wallet</button></div>
+        ) : !phrase ? (
+          <div className="row between"><span>Step 1: make your secret phrase. It never leaves this browser.</span><button className="btn primary" onClick={() => setPhrase(newPhrase())}>Make my phrase</button></div>
+        ) : (
+          <div className="form" style={{ marginTop: 0 }}>
+            <b>Step 2: write these 12 words down on paper.</b>
+            <div className="phrase sticker">{phrase.split(' ').map((w, i) => <span key={i} style={{ animationDelay: `${i * 40}ms` }}><i>{i + 1}</i>{w}</span>)}</div>
+            <div className="row">
+              <button className="btn" onClick={() => navigator.clipboard.writeText(phrase)}>Copy</button>
+              <button className="btn" onClick={() => setPhrase(newPhrase())}>Make a different one</button>
+            </div>
+            <label className="check"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+              I've written it down. If I lose it, my lifeboat seat is lost too.</label>
+            <button className="btn primary full" disabled={!saved || busy} onClick={register}>{busy ? 'Confirm in your wallet…' : 'Step 3: save my seat'}</button>
+          </div>
+        )}
+        {msg && <p className={msg.startsWith('Done') ? 'ok-text' : 'msg'} style={{ marginTop: 12 }}>{msg}</p>}
+      </div>
+      <p className="small muted" style={{ marginTop: 12 }}>Costs only a tiny Solana fee. Don't reuse your wallet's recovery phrase here, and don't reuse this phrase anywhere else.</p>
 
       {wallet && tickets.length > 0 && (
         <>
-          <h3>Your tickets</h3>
+          <h3>Your seats</h3>
           <ul className="tickets">
             {tickets.map((t) => (
-              <li key={t.tx}><span className="mono">{t.commitment.slice(0, 16)}…</span>
-                <a href={solscan(t.tx, 'tx')} target="_blank" rel="noreferrer">on-chain</a> <span className="muted">{ago(t.at)}</span></li>
+              <li key={t.tx}>🛟 <span className="mono">{t.commitment.slice(0, 14)}…</span>
+                <a href={solscan(t.tx, 'tx')} target="_blank" rel="noreferrer">on-chain proof</a> <span className="muted">{ago(t.at)}</span></li>
             ))}
           </ul>
-          <label className="small">Test your saved phrase (checked locally, never sent)
-            <input value={check} onChange={(e) => setCheck(e.target.value)} placeholder="twelve words…" /></label>
-          {checkResult === 'match' && <p className="small ok-text">✓ This phrase matches one of your tickets.</p>}
-          {checkResult === 'nomatch' && <p className="small msg">This phrase doesn't match any of your tickets.</p>}
+          <label className="small" style={{ fontWeight: 600 }}>Test your written-down phrase (checked on this device only)
+            <input value={check} onChange={(e) => setCheck(e.target.value)} placeholder="type your 12 words" /></label>
+          {checkResult === 'match' && <p className="small ok-text">✓ That phrase matches your seat.</p>}
+          {checkResult === 'nomatch' && <p className="small msg">That phrase doesn't match any of your seats.</p>}
         </>
       )}
     </div>
