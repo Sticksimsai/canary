@@ -1,4 +1,4 @@
-// Qpad visuals: logo mark, the line-art canary, a live quantum-interference field,
+// Qpad visuals: logo mark, generated film loops and stills,
 // the animated launch flow, count-up numbers and scroll reveals.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -18,15 +18,6 @@ export function Mark({ size = 24 }: { size?: number }) {
   );
 }
 
-/* ── the canary: engraved artwork, animated as a short loop ── */
-export function CagedCanary({ alarm = false, size = 220 }: { alarm?: boolean; size?: number }) {
-  return (
-    <span className={alarm ? 'canary-art alarm' : 'canary-art'} style={{ width: size * 1.16, height: size }} aria-hidden>
-      <video src="/art/cage.mp4" poster="/art/cage.jpg" autoPlay muted loop playsInline preload="metadata" />
-    </span>
-  );
-}
-
 /* ── background film: a generated loop over its still frame ── */
 export function Film({ name, className = '' }: { name: string; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -34,12 +25,17 @@ export function Film({ name, className = '' }: { name: string; className?: strin
   return <video ref={ref} className={`film ${className}`} src={`/art/${name}.mp4`} poster={`/art/${name}.jpg`} autoPlay muted loop playsInline preload="metadata" aria-hidden />;
 }
 
+/* a still painting with a very slow drift, for places without a film loop */
+export function Still({ name, className = '' }: { name: string; className?: string }) {
+  return <img className={`film still ${className}`} src={`/art/${name}.jpg`} alt="" loading="lazy" aria-hidden />;
+}
+
 /* ── the launch flow, animated: a pulse travels through each stage ── */
 const FLOW = [
   ['Launch', 'Starts at $4K, priced in USDC'],
   ['Trade', 'Creator earns 0.5% of every trade'],
   ['Graduate', 'At $40K it moves to Raydium, liquidity locked'],
-  ['Watched', 'The canary guards every coin'],
+  ['Watched', 'The Qubit watches every coin'],
 ];
 export function HowFlow({ vertical = false }: { vertical?: boolean }) {
   return (

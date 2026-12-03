@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { compact, ago, short } from '../api';
 import { useCanary } from '../main';
-import { CagedCanary, CountUp, Reveal, Film, HowFlow } from '../fx';
+import { CountUp, Reveal, Film, Still, HowFlow } from '../fx';
 
 export function Progress({ value, big = false }: { value: number; big?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -14,10 +14,10 @@ const Words = ({ text, start = 0 }: { text: string; start?: number }) => (
 );
 
 const SAFEGUARDS: [string, string, string, string][] = [
-  ['scales', 'Pair', 'Priced in USDC', 'Coins trade against dollars, not SOL. When SOL dumps, your chart doesn’t dump with it.'],
-  ['key', 'Supply', 'No mint key', 'Supply is fixed at launch. Nobody can print more of your coin, so there is no key to steal.'],
+  ['pair', 'Pair', 'Priced in USDC', 'Coins trade against dollars, not SOL. When SOL dumps, your chart doesn’t dump with it.'],
+  ['mint', 'Supply', 'No mint key', 'Supply is fixed at launch. Nobody can print more of your coin, so there is no key to steal.'],
   ['vault', 'Liquidity', 'Locked at graduation', 'At a $40K market cap the coin moves to Raydium and its liquidity is locked for good.'],
-  ['lamp', 'Alarm', 'Watched by the canary', 'A USDC bounty nobody holds the key to. If it ever moves, trading on Qpad pauses.'],
+  ['qc', 'Alarm', 'Watched by the Qubit', 'A USDC bounty in a wallet with no key. Only a quantum computer could move it. If it moves, trading on Qpad pauses.'],
 ];
 
 type Tab = 'new' | 'top' | 'soon' | 'grad';
@@ -42,29 +42,29 @@ export default function Home() {
       <section className="hero">
         <Film name="hero" />
         <div className="hero-inner">
-          <h1><Words text="Memecoins with a" /><em className="word" style={{ animationDelay: '210ms' }}>quantum</em> <Words text="alarm" start={300} /></h1>
+          <h1><Words text="The launchpad for the" /><em className="word" style={{ animationDelay: '280ms' }}>quantum</em> <Words text="age" start={370} /></h1>
           <p className="lede">Launch a coin on Solana in one transaction. Every coin is paired with USDC, can never be minted again,
-            and is watched by the canary: a bounty only a quantum computer could open.</p>
+            and is watched by the Qubit: a bounty only a quantum computer could move.</p>
           <div className="hero-actions">
             <Link to="/launch" className="btn primary">Launch a coin</Link>
             <a href="#markets" className="text-link">See what’s trading</a>
             <Link to="/docs" className="text-link">How Qpad works</Link>
-            <p className="side">Quantum fear can move markets long before quantum ever arrives. The canary gives everyone something to check instead of a headline.</p>
+            <p className="side">Quantum fear can move markets long before quantum ever arrives. The Qubit gives everyone something to check instead of a headline.</p>
           </div>
         </div>
       </section>
 
       <div style={{ maxWidth: 'var(--max)', margin: '0 auto', padding: '0 24px' }}>
         <div className="statrow">
-          <div><span>Canary bounty</span><b><CountUp value={state?.bountyUsdc ?? 0} /></b><small>{state?.tripped ? 'the bounty moved' : 'untouched'}</small></div>
+          <div><span>Qubit bounty</span><b><CountUp value={state?.bountyUsdc ?? 0} /></b><small>{state?.tripped ? 'collapsed: the bounty moved' : 'coherent, untouched'}</small></div>
           <div><span>Fed from fees</span><b><CountUp value={keeper?.fedTotal ?? 0} /></b><small>{keeper ? `${keeper.share}% of platform fees, every ${keeper.everyMinutes} min` : '…'}</small></div>
           <div><span>Coins launched</span><b><CountUp value={coins?.length ?? 0} decimals={0} prefix="" /></b><small>all paired with USDC</small></div>
           <div><span>USDC in curves</span><b><CountUp value={inCurves} decimals={0} /></b><small>across every live coin</small></div>
         </div>
 
-        <Link to="/canary" className="promo">
-          <div><h3>Meet the canary, <em>a bounty no key can open</em></h3><p>If it ever moves, quantum has arrived, and everyone can see it.</p></div>
-          <div className="row" style={{ gap: 26 }}><CagedCanary size={110} alarm={!!state?.tripped} /><span className="btn">See the canary →</span></div>
+        <Link to="/qubit" className="promo"><Film name="qubit" />
+          <div><h3>The Qubit, <em>a bounty no key can move</em></h3><p>While it stays put, nobody has broken the keys. If it moves, quantum has arrived.</p></div>
+          <span className="btn">See the Qubit →</span>
         </Link>
 
         <div id="markets" className="section-head">
@@ -79,7 +79,7 @@ export default function Home() {
         {coins === null && <p className="muted" style={{ padding: 24 }}>Loading markets…</p>}
         {coins && !list.length && (
           <div className="empty">
-            <p>{q ? 'No coins match that search.' : tab === 'grad' ? 'No coins have graduated yet.' : state?.configKey ? 'No coins yet. The canary is waiting for the first one.' : 'Launches open very soon.'}</p>
+            <p>{q ? 'No coins match that search.' : tab === 'grad' ? 'No coins have graduated yet.' : state?.configKey ? 'No coins yet. Be the first to launch.' : 'Launches open very soon.'}</p>
             {state?.configKey && !q && tab !== 'grad' && <Link to="/launch" className="btn primary">Launch a coin</Link>}
           </div>
         )}
@@ -111,7 +111,7 @@ export default function Home() {
         )}
 
         <div className="section-head"><div><h2>How a coin <em>lives</em> on Qpad</h2><p>Four stages, the same for every coin.</p></div></div>
-        <Reveal><HowFlow /></Reveal>
+        <Reveal><div className="lives"><Still name="launch" /><HowFlow /></div></Reveal>
 
         <div className="section-head"><div><h2>Every coin, by default</h2><p>No settings to get wrong.</p></div></div>
         <div className="trio">
@@ -125,10 +125,10 @@ export default function Home() {
         <div className="section-head"><div><h2>Questions</h2></div><Link to="/docs" className="text-link">Read the docs</Link></div>
         <div className="faq">
           {[
-            ['Is this real quantum protection?', 'It protects what a launchpad controls: no mint keys, liquidity locked at graduation, and USDC pairs. Your own wallet still uses normal Solana keys. The canary is an early warning, not a force field.'],
+            ['Is this real quantum protection?', 'It protects what a launchpad controls: no mint keys, liquidity locked at graduation, and USDC pairs. Your own wallet still uses normal Solana keys. The Qubit is an early warning, not a force field.'],
             ['Who controls the bounty wallet?', 'Nobody. Its address was made by hashing a public phrase, so no private key was ever created. Anyone can rerun the math; the docs show how.'],
             ['How does the bounty grow?', `Every ${keeper?.everyMinutes ?? 15} minutes a keeper claims Qpad's platform fees and sends ${keeper?.share ?? 20}% of them to the bounty, automatically and on-chain.`],
-            ['What happens if the alarm rings?', 'Launching and trading on Qpad pause, so stolen coins can’t be dumped into USDC here. Holders who saved a lifeboat phrase can prove their wallet was theirs first.'],
+            ['What happens if the Qubit collapses?', 'Launching and trading on Qpad pause, so stolen coins can’t be dumped into USDC here. Holders who entangled their wallet can prove it was theirs first.'],
             ['What does it cost?', 'Launching is free apart from Solana network fees. Each trade on the curve pays 0.5% to the coin’s creator, 0.75% to Qpad and Raydium’s own 0.25%.'],
           ].map(([qq, a]) => (
             <details key={qq}><summary>{qq}</summary><p>{a}</p></details>

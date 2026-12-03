@@ -61,8 +61,8 @@ function Shell() {
         <nav>
           <NavLink to="/" end>Explore</NavLink>
           <NavLink to="/launch">Launch</NavLink>
-          <NavLink to="/canary">Canary</NavLink>
-          <NavLink to="/lifeboat">Lifeboat</NavLink>
+          <NavLink to="/qubit">The Qubit</NavLink>
+          <NavLink to="/entangle">Entangle</NavLink>
           <NavLink to="/docs">Docs</NavLink>
         </nav>
         <div className="nav-right">
@@ -74,12 +74,12 @@ function Shell() {
       <div className={tripped ? 'status-strip tripped' : 'status-strip'}>
         <span className="dot" />
         {tripped
-          ? <>Alarm: the canary's bounty moved. Trading on Qpad is paused. <Link to="/lifeboat">Open the lifeboat</Link></>
+          ? <>The Qubit has collapsed: its bounty moved. Trading on Qpad is paused. <Link to="/entangle">Check your entanglement</Link></>
           : <>
-              <span className="lbl">Canary</span>
-              <span className="long">singing, no quantum break detected · bounty</span><span className="short">all clear ·</span> <b>{usd(state?.bountyUsdc, 2)}</b>
+              <span className="lbl">The Qubit</span>
+              <span className="long">coherent, no quantum break detected · bounty</span><span className="short">coherent ·</span> <b>{usd(state?.bountyUsdc, 2)}</b>
               {keeper && keeper.fedTotal > 0 && <span className="long">· {usd(keeper.fedTotal, 2)} fed from fees</span>}
-              <Link to="/canary" className="push">How it works</Link>
+              <Link to="/qubit" className="push">How it works</Link>
             </>}
       </div>
       <main key={pathname} className={fullBleed ? 'full' : ''}>
@@ -87,8 +87,10 @@ function Shell() {
           <Route path="/" element={<Home />} />
           <Route path="/coin/:mint" element={<CoinPage />} />
           <Route path="/launch" element={<Launch />} />
+          <Route path="/qubit" element={<Bounty />} />
           <Route path="/canary" element={<Bounty />} />
           <Route path="/bounty" element={<Bounty />} />
+          <Route path="/entangle" element={<Lifeboat />} />
           <Route path="/lifeboat" element={<Lifeboat />} />
           <Route path="/docs" element={<Docs />} />
           <Route path="/admin" element={<Admin />} />
@@ -99,10 +101,10 @@ function Shell() {
         <div className="foot">
           <div>
             <Link to="/" className="brand"><Mark /> <span>qpad</span></Link>
-            <p className="muted small" style={{ maxWidth: 300 }}>Memecoins with a quantum alarm. Every coin is paired with USDC, has no mint key, locks its liquidity at graduation and is watched by the canary.</p>
+            <p className="muted small" style={{ maxWidth: 300 }}>The launchpad for the quantum age. Every coin is paired with USDC, has no mint key, locks its liquidity at graduation and is watched by the Qubit.</p>
           </div>
-          <div><h4>Product</h4><Link to="/">Explore</Link><Link to="/launch">Launch a coin</Link><Link to="/canary">The canary</Link><Link to="/lifeboat">Lifeboat</Link></div>
-          <div><h4>Learn</h4><Link to="/docs">Docs</Link><Link to="/docs#fees">Fees</Link><Link to="/docs#verify">Verify the canary</Link><Link to="/docs#addresses">Addresses</Link></div>
+          <div><h4>Product</h4><Link to="/">Explore</Link><Link to="/launch">Launch a coin</Link><Link to="/qubit">The Qubit</Link><Link to="/entangle">Entangle</Link></div>
+          <div><h4>Learn</h4><Link to="/docs">Docs</Link><Link to="/docs#fees">Fees</Link><Link to="/docs#verify">Verify the Qubit</Link><Link to="/docs#addresses">Addresses</Link></div>
           <div><h4>Social</h4><a href={X_URL} target="_blank" rel="noreferrer">X</a><a href="https://github.com/Sticksimsai/canary" target="_blank" rel="noreferrer">GitHub</a></div>
         </div>
         <div className="foot-base"><span>Qpad · built on Raydium LaunchLab · Solana</span><span>Not financial advice. Memecoins can go to zero.</span></div>

@@ -124,7 +124,7 @@ export default function Launch() {
             </div>
           </div>
           <Progress value={0.03} />
-          <div className="pc-tags"><span>USDC pair</span><span>no mint key</span><span>LP locked</span><span>canary-watched</span></div>
+          <div className="pc-tags"><span>USDC pair</span><span>no mint key</span><span>LP locked</span><span>Qubit-watched</span></div>
         </div>
 
         <div className="side-label">how it works</div>

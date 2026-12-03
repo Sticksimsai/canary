@@ -10,7 +10,7 @@ const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
 const SECTIONS = [
   ['overview', 'Overview'],
-  ['canary', 'The canary'],
+  ['canary', 'The Qubit'],
   ['verify', 'Verify it yourself'],
   ['keeper', 'How the bounty grows'],
   ['launch', 'Launching a coin'],
@@ -19,8 +19,8 @@ const SECTIONS = [
   ['chart', 'Reading the chart'],
   ['fees', 'Fees'],
   ['creators', 'For creators'],
-  ['lifeboat', 'The lifeboat'],
-  ['alarm', 'When the alarm rings'],
+  ['lifeboat', 'Entangle'],
+  ['alarm', 'If the Qubit collapses'],
   ['limits', 'What it can’t do'],
   ['security', 'Security model'],
   ['addresses', 'Addresses'],
@@ -54,27 +54,27 @@ export default function Docs() {
         <section id="overview">
           <span className="eyebrow">Docs</span>
           <h1>How <em>Qpad</em> works</h1>
-          <p className="lead">Qpad is a memecoin launchpad on Solana. Every coin is paired with USDC, has a fixed supply, locks its liquidity when it graduates, and is watched by a public quantum alarm called the canary.</p>
+          <p className="lead">Qpad is a memecoin launchpad on Solana. Every coin is paired with USDC, has a fixed supply, locks its liquidity when it graduates, and is watched by a public quantum alarm called the Qubit.</p>
           <p>Coins are created on Raydium LaunchLab under the Qpad platform. Our server builds each transaction and your wallet signs it; Qpad never holds your funds or keys.</p>
         </section>
 
         <section id="canary">
-          <h2>The canary</h2>
-          <p>Coal miners carried canaries underground. If the bird stopped singing, the air had turned and everyone got out. Qpad's canary is a wallet holding a USDC bounty that nobody holds the key to.</p>
+          <h2>The Qubit</h2>
+          <p>The Qubit is a wallet holding a USDC bounty that nobody holds the key to. The name is a metaphor: like a qubit, it has two states that matter. While the bounty sits untouched it is <b>coherent</b>, and nobody has broken the keys. If the bounty ever moves it has <b>collapsed</b>, and quantum has arrived.</p>
           <ol>
             <li><b>No key exists.</b> The address was made by hashing a public phrase onto the Ed25519 curve. No private key was ever generated, by us or anyone.</li>
             <li><b>Only a quantum computer could open it.</b> Working out a private key from a public address is what a large quantum computer running Shor's algorithm is expected to do.</li>
-            <li><b>So it's an alarm.</b> Deposits never need the wallet's signature. If any transaction is ever <i>signed</i> by the canary, someone has broken an Ed25519 key, and it's public proof.</li>
-            <li><b>When it rings, Qpad pauses.</b> Launching and trading through Qpad stop so stolen coins can't be swapped into USDC here.</li>
+            <li><b>So it's a measurement.</b> Deposits never need the wallet's signature. If any transaction is ever <i>signed</i> by the Qubit, someone has broken an Ed25519 key, and it's public proof.</li>
+            <li><b>If it collapses, Qpad pauses.</b> Launching and trading through Qpad stop so stolen coins can't be swapped into USDC here.</li>
           </ol>
-          <p>Right now the bounty holds <b>{usd(state?.bountyUsdc, 2)}</b>. See it live on the <Link to="/canary" className="text-link">canary page</Link>.</p>
+          <p>Right now the bounty holds <b>{usd(state?.bountyUsdc, 2)}</b>. See it live on the <Link to="/qubit" className="text-link">Qubit page</Link>.</p>
         </section>
 
         <section id="verify">
           <h2>Verify it yourself</h2>
-          <p>The canary's address comes from hashing <span className="mono">"{state?.tripwireSeed ?? 'CANARY/TRIPWIRE/v1/'}"</span> plus a counter with SHA-512 until the result decodes as a point on the curve. This script reproduces it:</p>
+          <p>The Qubit's address comes from hashing <span className="mono">"{state?.tripwireSeed ?? 'CANARY/TRIPWIRE/v1/'}"</span> plus a counter with SHA-512 until the result decodes as a point on the curve. This script reproduces it:</p>
           <pre className="code">{VERIFY(state?.tripwireSeed ?? 'CANARY/TRIPWIRE/v1/')}</pre>
-          <p>It prints counter {state?.tripwireCounter ?? 0} and the address <span className="mono">{state?.tripwire ?? '…'}</span>. Because the point came from a hash, nobody knows a scalar that produces it.</p>
+          <p>It prints counter {state?.tripwireCounter ?? 0} and the address <span className="mono">{state?.tripwire ?? '…'}</span>. Because the point came from a hash, nobody knows a scalar that produces it. The seed string keeps its original wording, because changing it would change the address.</p>
         </section>
 
         <section id="keeper">
@@ -82,10 +82,10 @@ export default function Docs() {
           <p>A small keeper wallet is set as the Qpad platform's fee-claim wallet. Every {every} minutes it:</p>
           <ol>
             <li>claims the platform fees collected on LaunchLab, once at least $5 has built up;</li>
-            <li>sends <b>{share}%</b> of them to the canary's bounty;</li>
+            <li>sends <b>{share}%</b> of them to the Qubit's bounty;</li>
             <li>forwards the rest to the Qpad treasury, in the same transaction.</li>
           </ol>
-          <p>It never holds more than one claim at a time, and it stops moving money if the canary ever trips. So far it has fed <b>{usd(keeper?.fedTotal ?? 0, 2)}</b> into the bounty. Anyone can also add to the bounty from the canary page.</p>
+          <p>It never holds more than one claim at a time, and it stops moving money if the Qubit ever collapses. So far it has fed <b>{usd(keeper?.fedTotal ?? 0, 2)}</b> into the bounty. Anyone can also add to the bounty from the Qubit page.</p>
         </section>
 
         <section id="launch">
@@ -144,7 +144,7 @@ export default function Docs() {
           <table className="kv"><tbody>
             <tr><td>Launching</td><td>Free, plus Solana network fees</td></tr>
             <tr><td>Creator fee</td><td>0.5% of every trade on the curve, in USDC, claimable any time from the coin page</td></tr>
-            <tr><td>Platform fee</td><td>0.75% of every trade on the curve; {share}% of it feeds the canary</td></tr>
+            <tr><td>Platform fee</td><td>0.75% of every trade on the curve; {share}% of it feeds the Qubit</td></tr>
             <tr><td>Raydium fee</td><td>0.25% of every trade</td></tr>
           </tbody></table>
         </section>
@@ -160,20 +160,20 @@ export default function Docs() {
         </section>
 
         <section id="lifeboat">
-          <h2>The lifeboat</h2>
-          <p>The lifeboat lets you register, from your wallet, a hash of a 12-word phrase you keep offline. The phrase is hashed in your browser and never leaves your device; only the hash goes on-chain, in a memo.</p>
-          <p>If keys are ever broken, the dated on-chain record is your proof that the wallet was yours before anything happened. Payouts and recovery based on lifeboat proofs are planned for a later phase.</p>
-          <p className="callout">Never use your wallet's recovery phrase as a lifeboat phrase, and never type a lifeboat phrase into any other site.</p>
+          <h2>Entangle</h2>
+          <p>Entangling links your wallet to a secret only you hold. Your wallet signs a memo containing a hash of a 12-word phrase you keep offline. The phrase is hashed in your browser and never leaves your device; only the hash goes on-chain, in a memo.</p>
+          <p>If keys are ever broken, the dated on-chain record is your proof that the wallet was yours before anything happened. Recovery based on these proofs is planned for a later phase; today, entangling only creates the record.</p>
+          <p className="callout">Never use your wallet's recovery phrase here, and never type your entanglement phrase into any other site.</p>
         </section>
 
         <section id="alarm">
-          <h2>When the alarm rings</h2>
-          <p>Qpad's server checks the canary&apos;s transaction history every 30 seconds. Deposits into the bounty are signed by the sender, never by the canary. If any transaction appears with the canary itself as a signer:</p>
+          <h2>If the Qubit collapses</h2>
+          <p>Qpad's server checks the Qubit&apos;s transaction history every 30 seconds. Deposits into the bounty are signed by the sender, never by the Qubit. If any transaction appears with the Qubit itself as a signer:</p>
           <ol>
-            <li>the alarm trips and stays tripped; the transaction is shown on the canary page as proof;</li>
+            <li>the Qubit is marked collapsed and stays that way; the transaction is shown on the Qubit page as proof;</li>
             <li>launching and trading through Qpad stop, so nothing can be swapped into USDC here;</li>
             <li>the keeper stops claiming and moving fees;</li>
-            <li>the status strip on every page turns red and points to the lifeboat.</li>
+            <li>the status strip on every page turns red and points to Entangle.</li>
           </ol>
           <p className="callout">The pause is enforced by Qpad's server, which builds every transaction for this site. It is not an on-chain switch, so it can't stop trades made directly against LaunchLab or Raydium from other apps.</p>
         </section>
@@ -181,7 +181,7 @@ export default function Docs() {
         <section id="limits">
           <h2>What it can’t do</h2>
           <ul>
-            <li>The canary relies on the first quantum attacker taking the bounty before, or while, attacking anything else. A bigger bounty makes that more likely, not certain.</li>
+            <li>The Qubit relies on the first quantum attacker taking the bounty before, or while, attacking anything else. A bigger bounty makes that more likely, not certain.</li>
             <li>The pause covers trading through Qpad. It can't freeze coins on other apps.</li>
             <li>Your own wallet still uses ordinary Ed25519 keys. Qpad protects what a launchpad controls: supply, liquidity and the pair.</li>
           </ul>
@@ -203,8 +203,8 @@ export default function Docs() {
         <section id="addresses">
           <h2>Addresses</h2>
           <table className="kv"><tbody>
-            <tr><td>Canary (bounty wallet)</td><td><Addr v={state?.tripwire} /></td></tr>
-            <tr><td>Canary USDC account</td><td><Addr v={state?.tripwireAta} /></td></tr>
+            <tr><td>The Qubit (bounty wallet)</td><td><Addr v={state?.tripwire} /></td></tr>
+            <tr><td>The Qubit's USDC account</td><td><Addr v={state?.tripwireAta} /></td></tr>
             <tr><td>Keeper</td><td><Addr v={keeperAddr} /></td></tr>
             <tr><td>Qpad platform (LaunchLab)</td><td><Addr v={PLATFORM} /></td></tr>
             <tr><td>LaunchLab program</td><td><Addr v={PROGRAM} /></td></tr>

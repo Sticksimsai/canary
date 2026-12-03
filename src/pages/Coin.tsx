@@ -115,14 +115,14 @@ export default function CoinPage() {
             <li>Name and image can't be changed</li>
             <li>Trades against USDC, not SOL</li>
             <li>Pool liquidity locked forever after graduation</li>
-            <li>Watched by <Link to="/canary">the canary</Link></li>
+            <li>Watched by <Link to="/qubit">the Qubit</Link></li>
           </ul>
         </div>
       </section>
 
       <aside className="trade sticker">
         {state?.tripped ? (
-          <div className="tripped-box">The alarm has gone off, so trading is paused. <Link to="/lifeboat">Go to the lifeboat →</Link></div>
+          <div className="tripped-box">The Qubit has collapsed, so trading is paused. <Link to="/entangle">Check your entanglement →</Link></div>
         ) : coin.migrated ? (
           <div>
             <p>This coin graduated and now trades on Raydium.</p>
@@ -142,7 +142,7 @@ export default function CoinPage() {
             </button>
             {msg && <p className={msg.startsWith('Bought') || msg.startsWith('Sold') ? 'small ok-text' : 'small msg'} style={{ marginTop: 10 }}>{msg}</p>}
             <p className="small muted" style={{ marginTop: 12 }}>Fees per trade: 0.5% to the creator, 0.75% to Qpad (part of which grows the bounty), plus Raydium's fee.</p>
-            <p className="small"><Link to="/lifeboat">Saved your lifeboat phrase yet?</Link></p>
+            <p className="small"><Link to="/entangle">Entangled your wallet yet?</Link></p>
           </>
         )}
       </aside>

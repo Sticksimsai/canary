@@ -29,7 +29,7 @@ export default function Lifeboat() {
       const commitment = commitmentFor(wallet, phrase);
       const b = await api('/api/lifeboat/build', { owner: wallet, commitment });
       const r = await signAndSend(b.txs, signTransaction, { kind: 'lifeboat', owner: wallet, commitment });
-      setMsg('Done! Your seat on the lifeboat is saved.');
+      setMsg('Done! Your wallet is entangled.');
       setTickets([...tickets, { wallet, commitment, tx: r.signature, at: Date.now() }]);
       setPhrase(''); setSaved(false);
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
@@ -40,22 +40,23 @@ export default function Lifeboat() {
 
   return (
     <div className="narrow wide">
-      <div className="banner">
-        <Film name="boat" />
-        <div><h1>The <em>lifeboat</em></h1><p>Save a seat now, in case you ever need it.</p></div>
+      <div className="banner tall">
+        <Film name="entangle" />
+        <div><span className="eyebrow">Entangle</span><h1>Link your wallet to a <em>secret only you hold</em></h1><p>Proof of ownership that a quantum computer can't forge.</p></div>
       </div>
-      {state?.tripped && <div className="tripped-box">The alarm has gone off. Keep your phrase safe and offline, and never type it into any other site.</div>}
+      {state?.tripped && <div className="tripped-box">The Qubit has collapsed. Keep your phrase safe and offline, and never type it into any other site.</div>}
 
-      <h3>Why you'd want one</h3>
+      <h3>Why entangle</h3>
+      <p className="muted">Entangling is our name for a simple step: your wallet signs a memo containing a fingerprint of a secret phrase.</p>
       <ol className="flow">
         <li>If quantum computers ever crack crypto wallets, an attacker could sign as you. <b>Your wallet alone stops proving the coins are yours.</b></li>
         <li>So today you make a <b>12-word secret phrase</b>, separate from your wallet. Only a scrambled fingerprint of it goes on-chain.</li>
-        <li>Quantum computers can't unscramble that fingerprint. If the alarm rings, <b>revealing the phrase proves you're the real owner</b>.</li>
+        <li>Quantum computers can't unscramble that fingerprint. If the Qubit ever collapses, <b>revealing the phrase proves you're the real owner</b>.</li>
       </ol>
 
       <div className="sticker" style={{ padding: 20, marginTop: 10 }}>
         {!wallet ? (
-          <div className="row between"><span>Connect your wallet to save a seat.</span><button className="btn primary" onClick={() => setVisible(true)}>Connect wallet</button></div>
+          <div className="row between"><span>Connect your wallet to entangle it.</span><button className="btn primary" onClick={() => setVisible(true)}>Connect wallet</button></div>
         ) : !phrase ? (
           <div className="row between"><span>Step 1: make your secret phrase. It never leaves this browser.</span><button className="btn primary" onClick={() => setPhrase(newPhrase())}>Make my phrase</button></div>
         ) : (
@@ -67,8 +68,8 @@ export default function Lifeboat() {
               <button className="btn" onClick={() => setPhrase(newPhrase())}>Make a different one</button>
             </div>
             <label className="check"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-              I've written it down. If I lose it, my lifeboat seat is lost too.</label>
-            <button className="btn primary full" disabled={!saved || busy} onClick={register}>{busy ? 'Confirm in your wallet…' : 'Step 3: save my seat'}</button>
+              I've written it down. If I lose it, this proof is lost too.</label>
+            <button className="btn primary full" disabled={!saved || busy} onClick={register}>{busy ? 'Confirm in your wallet…' : 'Step 3: entangle my wallet'}</button>
           </div>
         )}
         {msg && <p className={msg.startsWith('Done') ? 'ok-text' : 'msg'} style={{ marginTop: 12 }}>{msg}</p>}
@@ -77,7 +78,7 @@ export default function Lifeboat() {
 
       {wallet && tickets.length > 0 && (
         <>
-          <h3>Your seats</h3>
+          <h3>Your entanglements</h3>
           <ul className="tickets">
             {tickets.map((t) => (
               <li key={t.tx}><span className="mono">{t.commitment.slice(0, 14)}…</span>
@@ -86,8 +87,8 @@ export default function Lifeboat() {
           </ul>
           <label className="small" style={{ fontWeight: 600 }}>Test your written-down phrase (checked on this device only)
             <input value={check} onChange={(e) => setCheck(e.target.value)} placeholder="type your 12 words" /></label>
-          {checkResult === 'match' && <p className="small ok-text">✓ That phrase matches your seat.</p>}
-          {checkResult === 'nomatch' && <p className="small msg">That phrase doesn't match any of your seats.</p>}
+          {checkResult === 'match' && <p className="small ok-text">That phrase matches your entanglement.</p>}
+          {checkResult === 'nomatch' && <p className="small msg">That phrase doesn't match any of your entanglements.</p>}
         </>
       )}
     </div>

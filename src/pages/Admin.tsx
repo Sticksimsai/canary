@@ -90,14 +90,14 @@ export default function Admin() {
             return (
               <div className="sticker" style={{ padding: 14 }}>
                 <p className="small" style={{ margin: 0 }}>
-                  Every {k.everyMinutes} minutes the keeper claims platform fees, sends <b>{k.share}%</b> to the canary's bounty and forwards the rest to this wallet. It only ever holds one claim at a time.
+                  Every {k.everyMinutes} minutes the keeper claims platform fees, sends <b>{k.share}%</b> to the Qubit's bounty and forwards the rest to this wallet. It only ever holds one claim at a time.
                 </p>
                 <p className="small" style={{ margin: '10px 0 0' }}>Keeper wallet: <a className="mono" href={solscan(k.address)} target="_blank" rel="noreferrer">{k.address}</a></p>
                 <p className="small" style={{ margin: '4px 0 0' }}>
                   Gas: <b style={{ color: low ? '#d83b3b' : undefined }}>{k.sol.toFixed(4)} SOL</b>{low && ' · send it about 0.02 SOL so it can pay network fees'}
                 </p>
                 <p className="small muted" style={{ margin: '4px 0 0' }}>
-                  Unclaimed now: {usd(p?.unclaimedUsdc ?? 0, 2)} · fed to the canary so far: {usd(k.fedTotal, 2)} · forwarded to you: {usd(k.forwardedTotal, 2)}
+                  Unclaimed now: {usd(p?.unclaimedUsdc ?? 0, 2)} · fed to the Qubit so far: {usd(k.fedTotal, 2)} · forwarded to you: {usd(k.forwardedTotal, 2)}
                 </p>
                 {k.lastRun && <p className="small muted" style={{ margin: '4px 0 0' }}>
                   Last run {new Date(k.lastRun.at).toLocaleString()}: {k.lastRun.error ? `error: ${k.lastRun.error}` : k.lastRun.skipped ? k.lastRun.skipped : <>fed {usd(k.lastRun.fed ?? 0, 2)}, forwarded {usd(k.lastRun.forwarded ?? 0, 2)}{k.lastRun.splitTx && <> · <a href={solscan(k.lastRun.splitTx, 'tx')} target="_blank" rel="noreferrer">tx</a></>}</>}
@@ -109,14 +109,14 @@ export default function Admin() {
                 <button className="btn" style={{ marginTop: 10, marginLeft: p?.exists && !pointed ? 8 : 0 }} disabled={busy || !pointed}
                   onClick={async () => {
                     setBusy(true); setMsg('');
-                    try { const r = await api<any>('/api/admin/keeper/run', { admin: wallet }); setMsg(r.error ? `Keeper: ${r.error}` : r.skipped === 'nothing to pass on' ? 'Checked: no fees to claim yet. The keeper will pick them up once coins trade.' : r.skipped ? `Keeper: ${r.skipped}` : `Fed ${usd(r.fed ?? 0, 2)} to the canary, forwarded ${usd(r.forwarded ?? 0, 2)}.`); load(); }
+                    try { const r = await api<any>('/api/admin/keeper/run', { admin: wallet }); setMsg(r.error ? `Keeper: ${r.error}` : r.skipped === 'nothing to pass on' ? 'Checked: no fees to claim yet. The keeper will pick them up once coins trade.' : r.skipped ? `Keeper: ${r.skipped}` : `Fed ${usd(r.fed ?? 0, 2)} to the Qubit, forwarded ${usd(r.forwarded ?? 0, 2)}.`); load(); }
                     catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
                   }}>Run now</button>
               </div>
             );
           })()}
 
-          <h3>3 · Top up the canary yourself</h3>
+          <h3>3 · Top up the Qubit yourself</h3>
           <p className="small muted">Optional. Sends USDC from this wallet straight into the bounty, on top of what the keeper feeds it.</p>
           <div className="row">
             <input className="small-input" inputMode="decimal" placeholder="USDC" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} />

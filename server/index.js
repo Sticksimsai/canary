@@ -184,7 +184,7 @@ app.get('/meta/:mint.json', (req, res) => {
 });
 
 app.post('/api/launch/build', wrap(async (req, res) => {
-  if (db.tripwire.tripped) throw httpErr(423, 'The canary has tripped. Launches are closed.');
+  if (db.tripwire.tripped) throw httpErr(423, 'The Qubit has collapsed. Launches are closed.');
   const p = await platform();
   if (!p) throw httpErr(503, 'Launches open once the platform is set up.');
   const { creator, name, symbol, description = '', image, twitter: rawX = '', devBuy = 0 } = req.body || {};

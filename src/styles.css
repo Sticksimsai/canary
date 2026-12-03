@@ -127,7 +127,7 @@ details pre.code { margin: 0 20px 20px; padding: 14px; }
 
 /* ── home ──────────────────────────────────────────────── */
 .hero { position: relative; min-height: 640px; display: flex; flex-direction: column; justify-content: flex-end; padding: 120px 24px 48px; overflow: hidden; border-bottom: 1px solid var(--line); }
-.hero .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 40%; }
+.hero .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% 35%; }
 .hero::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, rgba(10,10,10,.82) 0%, rgba(10,10,10,.35) 55%, transparent 80%), linear-gradient(transparent 45%, var(--bg) 96%),
     repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px); }
@@ -489,3 +489,25 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; }
 .banner > div { position: relative; z-index: 1; }
 .banner h1 em { color: var(--yellow); }
 .banner p { color: #c9c9c2; margin: 8px 0 0; font-size: 17px; }
+
+.banner.tall { height: 380px; }
+.banner.alarm .film { filter: hue-rotate(-60deg) saturate(1.6); }
+.banner .eyebrow { margin-bottom: 10px; }
+.banner h1 { font-size: clamp(38px, 5vw, 64px); max-width: 720px; }
+.canary-panel { grid-template-columns: 1fr; }
+.promo .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+.promo > *:not(.film) { position: relative; z-index: 1; }
+.promo { min-height: 150px; }
+.promo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14,13,10,.92) 25%, rgba(14,13,10,.2)); }
+.trio .card img { aspect-ratio: 4 / 3; }
+
+.still { animation: drift 40s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: scale(1.02) translateX(-1%); } to { transform: scale(1.1) translateX(1%); } }
+.lives { position: relative; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; padding: 260px 32px 32px; }
+.lives .film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 30%; }
+.lives::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 15%, rgba(10,10,10,.9) 62%, var(--bg)); }
+.lives .flowline { position: relative; z-index: 1; }
+.lives .flowline .node { background: rgba(10,10,10,.85); }
+.trio .card img { transform-origin: center; }
+@media (max-width: 760px) { .lives { padding: 180px 18px 22px; } }
+.trio .reveal { display: flex; } .trio .card { flex: 1; }
