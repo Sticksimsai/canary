@@ -95,3 +95,44 @@ export function CountUp({ value, decimals = 2, prefix = '$' }: { value: number; 
   }, [value]);
   return <>{prefix}{shown.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</>;
 }
+
+/* ── cipher word: decrypts into place, holds, re-encrypts, loops ── */
+const GLYPHS = '0123456789abcdef#%&$@*+=/<>';
+const glyph = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
+export function Cipher({ text, delay = 0, hold = 4600 }: { text: string; delay?: number; hold?: number }) {
+  const n = text.length;
+  // open[i] true = real letter shown; chars[i] = the cipher glyph while it is closed
+  const [open, setOpen] = useState<boolean[]>(() => Array(n).fill(false));
+  const [chars, setChars] = useState<string[]>(() => Array.from({ length: n }, glyph));
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setOpen(Array(n).fill(true)); return; }
+    const IN = 300 + n * 130, OUT = n * 70 + 650, LOOP = IN + hold + OUT;
+    const t0 = performance.now() + delay;
+    let last = '';
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      const t = performance.now() - t0;
+      if (t < 0) { setChars((c) => c.map((x) => (Math.random() < 0.5 ? glyph() : x))); return; }
+      const p = t % LOOP;
+      const next = Array.from({ length: n }, (_, i) =>
+        p < IN ? p > 300 + i * 130            // decrypt, left to right
+        : p < IN + hold ? true                 // hold the word
+        : p - IN - hold < i * 70);             // encrypt again, left to right
+      const key = next.join();
+      if (key !== last) { last = key; setOpen(next); }
+      if (next.includes(false)) setChars((c) => c.map((x) => (Math.random() < 0.45 ? glyph() : x)));
+    }, 55);
+    return () => window.clearInterval(id);
+  }, [n, delay, hold]);
+  const done = open.every(Boolean);
+  return (
+    <span className={done ? 'cipher is-open' : 'cipher'} aria-label={text}>
+      {text.split('').map((ch, i) => (
+        <span key={i} className={open[i] ? 'cl on' : 'cl'} aria-hidden="true">
+          <span className="cl-real">{ch}</span>
+          <span className="cl-code">{chars[i]}</span>
+        </span>
+      ))}
+    </span>
+  );
+}

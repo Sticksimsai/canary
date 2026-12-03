@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { compact, ago, short } from '../api';
 import { useCanary } from '../main';
-import { CountUp, Reveal, Film, HowFlow, HowVideo } from '../fx';
+import { CountUp, Reveal, Film, HowFlow, HowVideo, Cipher } from '../fx';
 
 export function Progress({ value, big = false }: { value: number; big?: boolean }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -42,7 +42,7 @@ export default function Home() {
       <section className="hero">
         <Film name="hero" />
         <div className="hero-inner">
-          <h1><Words text="The launchpad for the" /><em className="word" style={{ animationDelay: '280ms' }}>quantum</em> <Words text="age" start={370} /></h1>
+          <h1><Words text="The launchpad for the" /><em className="word" style={{ animationDelay: '280ms' }}><Cipher text="quantum" delay={500} /></em> <Words text="age" start={370} /></h1>
           <p className="lede">Launch a coin on Solana in one transaction. Every coin is paired with USDC, can never be minted again,
             and is watched by the Qubit: a bounty only a quantum computer could move.</p>
           <div className="hero-actions">
